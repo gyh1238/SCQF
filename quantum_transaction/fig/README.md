@@ -62,7 +62,7 @@ Two caches hold the sweeps, since both take minutes to recompute:
 | cache | holds | force a recompute |
 |---|---|---|
 | `../scaling_data.npz` | the 40-instance growth sweep behind `fig_scaling` | `--recollect` |
-| `../ablation_data.npz` | the joint-vs-marginal comparison behind (c3): the 14 of 16 campus instances with a centralized optimum | delete the file |
+| `../ablation_data.npz` | the joint-vs-marginal comparison behind (c3): all 16 campus instances, every one with a centralized optimum | delete the file |
 
 How many panels each row shows is set by `N_ZONE_PANELS` (4) and
 `N_BND_PANELS` (2) in `fig_snapshot.py`; the grid widths follow.
@@ -175,7 +175,7 @@ the instances used) because an AP is the atom of the partition.
 | `g` | region side; APs on a jittered `g × g` unit grid | 3 – 9 (5 in the snapshot) |
 | `ue_per_ap` | UE density | 2.0 |
 | `n_rb_per_ap` | RBs per AP | 4 |
-| `radius` | coverage radius (AP spacing is 1.0) | 1.2 |
+| `radius` | coverage radius (AP spacing is 1.0); square only | 1.2 |
 | `max_deg` | candidates kept per UE, strongest APs first | 2 |
 | `seed` | instance seed | 0 – 15 (14 in the snapshot) |
 | `geo` | take positions from the campus rasters | on for `fig_snapshot`, off for `fig_scaling` |
@@ -253,6 +253,44 @@ than the APs facing it can admit them, and `solve_centralized` returns
 infeasible. Both scripts skip those seeds and `preview_seeds.py` prints which
 ones went.
 
+### Radio links on the campus (`model_channel.py`, 3GPP TR 38.901)
+
+On the square a UE's candidates are the APs within `radius` and its utility
+is a decaying exponential of distance. On the campus both come from the
+**UMi Street Canyon** model of TR 38.901 instead:
+
+| item | value | source |
+|---|---|---|
+| path loss, LOS / NLOS | UMi Street Canyon | Table 7.4.1-1 |
+| LOS probability | UMi Street Canyon, drawn per link | Table 7.4.2-1 |
+| shadow fading | log-normal, 4 dB LOS, 7.82 dB NLOS, independent per link | Table 7.4.1-1 |
+| carrier | 3.5 GHz (n78) | — |
+| heights | AP 10 m, UE 1.5 m | Table 7.4.1-1 |
+| bandwidth, UE noise figure | 20 MHz, 9 dB | Table 7.8-1 |
+| AP power | 30 dBm (small cell) | — |
+| access threshold | SNR ≥ −6 dB | — |
+| scale | 1.25 m/px, from the football pitch in the track; one AP spacing is 372 m at `g=5` | `model_geo.M_PER_PX` |
+
+- **Candidates**: the `max_deg` = 2 APs the UE receives most strongly, among
+  those above the access threshold. Each AP offers each UE that lists it one
+  RB of its pool, round robin in order of received power.
+- **Utility**: Shannon spectral efficiency of that link, $\log_2(1+\mathrm{SNR})$
+  in bit/s/Hz. No interference term, because each AP owns a disjoint RB pool.
+
+Three choices were measured before they were made, over 8 seeds at `g=5`:
+
+| variant | median utility of a UE's 2nd AP / its 1st | utilities on the 7.4 bit/s/Hz CQI ceiling |
+|---|---|---|
+| reuse-1 SINR, 44 dBm | 0.03 | — |
+| SNR, 44 dBm, capped | 1.00 | 70 % |
+| SNR, 30 dBm, capped | 0.63 | 28 % (8 % of UEs tie on both) |
+| **SNR, 30 dBm, uncapped** | **0.55** | — |
+
+With every other AP counted as co-channel interference the second AP is the
+first one's main interferer, and the boundary choice nearly vanishes. At the
+44 dBm of the TR 38.901 calibration most links saturate the CQI table, and a
+cap leaves ties the centralized optimum cannot break.
+
 ### Real base stations (`real_bs.png`, `bs_sites`)
 
 `real_bs.png` is a screenshot of the registered-base-station map over the same
@@ -313,13 +351,14 @@ above.
 ## 3. `fig_snapshot` — one region, opened up
 
 Instance `g=5, seed=0`, laid over the campus: 25 APs, 50 UEs, 14 zones,
-23 boundary UEs (46 %), 24 of the 25 APs on a registered mast.
+36 boundary UEs (72 %), 24 of the 25 APs on a registered mast. Candidates
+and utilities from the TR 38.901 UMi links above.
 
 The seed is chosen for legibility — compact zones, none of them holding a
 single UE, boundary links that can be traced. To keep that presentation choice
 from turning into a quality one, the caption reports where this instance's
-utility ratio falls among the candidates: 99.2 % against a candidate mean of
-99.2 % and a spread of 98.1–100 % over the 13 of 16 seeds that have a
+utility ratio falls among the candidates: 99.25 % against a candidate mean of
+99.04 % and a spread of 97.26–99.90 % over the 15 of 16 seeds that have a
 centralized optimum. `preview_seeds.py` renders the candidates side by side
 and prints the numbers behind the choice.
 
@@ -436,7 +475,7 @@ marginals versus no marginals; it is whether those marginals are re-taken
 from a list that has been conditioned on each commitment, or read once at the
 start and left alone. The joint list is what makes re-taking them possible.
 
-The mean gap is **+1.2 points** of utility, and 13 of 14 instances improve. That is worth reading against the
+The mean gap is **+0.8 points** of utility, and 12 of 16 instances improve. That is worth reading against the
 total decomposition loss: the distributed result sits about 1 point below the
 centralized optimum, so the joint list is worth roughly as much as the entire
 remaining gap. This is the measured version of the manuscript's statement that

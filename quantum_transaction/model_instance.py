@@ -28,6 +28,10 @@ it.  That is a different axis from the one above, and deliberately so: the
 snapshot figure uses the campus, the scaling sweep does not -- the scaling
 claim is about bounded density under growth, and a flat lattice states that
 assumption without borrowing one campus's street plan.
+
+On the campus the links are radio links too: candidates and utilities come
+from the 3GPP TR 38.901 UMi Street Canyon model (`model_channel`) instead of
+the coverage radius and the distance-decay utility, which the square keeps.
 """
 
 from dataclasses import dataclass
@@ -120,6 +124,13 @@ def make_instance(g=5, ue_per_ap=2.0, n_rb_per_ap=4, radius=1.2,
     else:
         ue_xy = rng.uniform(-0.5, g - 0.5, size=(n_ue, 2))
 
+    if geo:
+        cand, util, keep = _umi_candidates(rng, ap_xy, ue_xy, rb_owner,
+                                           window.m_per_unit, max_deg)
+        return Instance(ap_xy=ap_xy, ue_xy=ue_xy[keep], rb_owner=rb_owner,
+                        cand=cand, util=util, w_rb=w_rb, w_ap=w_ap, g=g,
+                        seed=seed, geo=window)
+
     # --- candidate sets ---------------------------------------------------
     # An AP offers each covered UE one RB from its own pool, allocated round
     # robin by proximity, so that neighbouring UEs are not all pushed onto the
@@ -152,6 +163,43 @@ def make_instance(g=5, ue_per_ap=2.0, n_rb_per_ap=4, radius=1.2,
     return Instance(ap_xy=ap_xy, ue_xy=ue_xy[keep], rb_owner=rb_owner,
                     cand=cand, util=util, w_rb=w_rb, w_ap=w_ap, g=g, seed=seed,
                     geo=window)
+
+
+def _umi_candidates(rng, ap_xy, ue_xy, rb_owner, m_per_unit, max_deg):
+    """Candidates and utilities on the campus, from TR 38.901 UMi links.
+
+    A UE's candidates are the `max_deg` APs it receives most strongly among
+    those above the access threshold, and the utility of each is the spectral
+    efficiency of that link; see
+    `model_channel`.  An AP offers each UE that lists it one RB of its own
+    pool, round robin in order of received power, so the UEs it hears best
+    are spread over its RBs first -- the same rule as on the square, with
+    received power where distance was.
+    """
+    import model_channel as ch
+    rx, snr, _ = ch.links(rng, ue_xy * m_per_unit, ap_xy * m_per_unit)
+    heard = snr >= ch.SNR_MIN_DB
+    picks = []
+    for i in range(len(ue_xy)):
+        ok = np.where(heard[i])[0]
+        picks.append(ok[np.argsort(-rx[i, ok])][:max_deg])
+
+    offer = {}
+    for a in range(len(ap_xy)):
+        listed = [i for i, p in enumerate(picks) if a in p]
+        listed.sort(key=lambda i: -rx[i, a])
+        pool = np.where(rb_owner == a)[0]
+        for rank, i in enumerate(listed):
+            offer[(i, a)] = int(pool[rank % len(pool)])
+
+    cand, util, keep = [], [], []
+    for i, p in enumerate(picks):
+        if len(p) == 0:
+            continue                                   # hears no AP: drop
+        cand.append(np.array([offer[(i, int(a))] for a in p]))
+        util.append(np.maximum(ch.spectral_efficiency(snr[i, p]), 0.05))
+        keep.append(i)
+    return cand, util, keep
 
 
 def utility_scale(inst):

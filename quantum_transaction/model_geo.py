@@ -116,7 +116,17 @@ BS_SNAP_MAX = 0.70          # units: how far an AP may reach for a real mast
 # 0.36) -- and 0.40 is the unbalanced Lloyd this was built to beat.
 BS_CACHE = "bs_sites.npy"   # extraction takes seconds; the result never changes
 
-AP_SNAP_MAX = 0.55          # units: give up on a cell with nothing nearer
+# Metres per pixel, for the radio model only (`model_channel`); placement is in
+# AP spacings and never needs it.  Read off the football pitch inside the
+# running track (centre about (470, 210)): its touchline spans 88 px and its
+# goal line 48 px, against 105 m x 68 m, so 1.19 and 1.42 m/px -- the render
+# is oblique and shortens one axis.  One isotropic value is used, nearer the
+# longer side, which is the less foreshortened one.  A 20% error in it moves
+# every path loss by the same 1.7 dB (LOS) to 2.8 dB (NLOS), which shifts the
+# SINRs far less than that and the ranking of a UE's APs hardly at all.
+M_PER_PX = 1.25
+
+AP_SNAP_MAX = 0.55         # units: give up on a cell with nothing nearer
 AP_MIN_SEP = 0.35           # units: two APs may not share one rooftop
 _STRIDE_AP = 3              # candidate pixels are subsampled; APs are few
 _STRIDE_UE = 2
@@ -186,6 +196,11 @@ class Window:
     @property
     def lo(self):
         return np.zeros(2)
+
+    @property
+    def m_per_unit(self):
+        """Metres in one AP spacing; see `M_PER_PX`."""
+        return self.ppu * M_PER_PX
 
     def to_world(self, col, row):
         """Pixel (col, row) -> model units, y measured upwards."""
