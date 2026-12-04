@@ -8,7 +8,7 @@ depth factor.  The same optimized arithmetic primitive is applied to GAS and
 QTG, while their algorithm-specific sequential structures remain.
 
 Quantum curves are modeled one-pass logical latencies.  The classical curve is
-the representative scenario 0.400 N_z^3 ns, a rounded interior coefficient
+the representative scenario 0.398 N_z^3 ns, an interior coefficient
 within the previously considered 0.058--0.740 interval.
 """
 
@@ -32,7 +32,7 @@ import numpy as np
 
 
 TAU_NS = 12.5
-CLASSICAL_COEFFICIENT_NS = 0.400
+CLASSICAL_COEFFICIENT_NS = 0.398
 CANDIDATES_PER_UE = 2.0
 RESOURCE_INCIDENCE = 2.0
 CAPACITY_CONDITIONS_PER_UE = 1.0
@@ -199,7 +199,7 @@ def draw(output_dir: Path) -> tuple[Path, Path]:
     ax.plot(n_values, qtg, color=colors["QTG"], linewidth=1.5, label="QTG",
             zorder=3)
     ax.plot(n_values, classical, color=colors["Classical"], linewidth=1.8,
-            label=r"Classical: $0.400N_z^3$ ns", zorder=2)
+            label=r"Classical: $0.398N_z^3$ ns", zorder=2)
 
     # Each crossover is marked on its curve and its N_z written upright on its
     # dashed line, in the empty lower part of the axes.  The three right-hand

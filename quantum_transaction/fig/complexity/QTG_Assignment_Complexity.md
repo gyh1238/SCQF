@@ -371,17 +371,17 @@ The representative classical scenario is
 
 $$
 t_{\mathrm{class}}(N_z)
-=0.400N_z^3\ \mathrm{ns}.
+=0.398N_z^3\ \mathrm{ns}.
 $$
 
-The coefficient $0.400$ is a rounded representative value within the previously considered $0.058$--$0.740$ interval. It is not obtained by rescaling the quantum problem variable. The graph uses continuous $N_z$ only for smooth curves and determines each crossing by log--log interpolation.
+The coefficient $0.398$ is a representative value within the previously considered $0.058$--$0.740$ interval. It is not obtained by rescaling the quantum problem variable. The graph uses continuous $N_z$ only for smooth curves and determines each crossing by log--log interpolation.
 
 | Curve | Modeled crossover $N_z$ | Corresponding $D_z=2N_z$ |
 |---|---:|---:|
-| Proposed enhanced, capacity-aware $s=4$ | $17.7$ | $35.4$ |
-| Proposed serial accumulation | $31.1$ | $62.1$ |
-| GAS threshold-oracle pass | $36.5$ | $73.0$ |
-| QTG joint-capacity search pass | $42.1$ | $84.1$ |
+| Proposed enhanced, capacity-aware $s=4$ | $17.8$ | $35.5$ |
+| Proposed serial accumulation | $31.1$ | $62.3$ |
+| GAS threshold-oracle pass | $36.6$ | $73.2$ |
+| QTG joint-capacity search pass | $42.2$ | $84.3$ |
 
 GAS threshold repetitions, QTG amplification repetitions, accepted-draw repetitions, physical shots, readout, queueing, and boundary coordination are not multiplied into these one-pass curves.
 
