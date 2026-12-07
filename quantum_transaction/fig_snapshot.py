@@ -81,7 +81,11 @@ GEO = True         # place the region on the campus rasters; see model_geo.py
 BASEMAP_DESAT = 0.0    # how far the campus is pulled toward its own luminance
 
 N_ZONE_PANELS = 2
-ZONE_PANELS = (10, 11)   # adjacent zones, shown in both (b) and (c)
+ZONE_PANELS = (10, 6)   # adjacent, one AP beside three; shown in (b) and (c)
+PAIR = (20, 49)         # the boundary UEs (c) follows through both zones; Z10 owns
+                        # the RB they share and Z6 does not
+# map labels set by hand for SEED, as fractions of the map
+LABEL_AT = {}
 N_BND_PANELS = 2
 ABLATION_CACHE = "ablation_data.npz"
 ABLATION_G = (4, 5, 6, 7)
@@ -232,6 +236,7 @@ def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark=()):
     aps = [rect(x, y, 2 * ap_half, 2 * ap_half) for x, y in inst.ap_xy]
     ues = [rect(*inst.ue_xy[i], 2 * ue_half, 2 * ue_half) for i in bset]
 
+    at = LABEL_AT if mark else {}         # the seed previews pass no mark
     # number the UEs panel (c) discusses, first, so the zone labels keep clear
     angles = np.deg2rad(np.arange(0, 360, 22.5))
     for i in mark:
@@ -252,6 +257,9 @@ def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark=()):
                           or box[2] > hi[0] or box[3] > hi[1])
             if best is None or cost < best[0] - 1e-9:
                 best = (cost, p, box)
+        if str(i) in at:
+            p = lo + np.array(at[str(i)]) * (hi - lo)
+            best = (0, p, rect(*p, w, h))
         t.set_position(best[1])
         aps.append(best[2])
 
@@ -270,6 +278,10 @@ def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark=()):
     placed = [None] * len(items)
     for _ in range(3):                    # greedy, then two passes of re-placing
         for k, (text, own, w, h, _) in enumerate(items):
+            name = text.split()[0]
+            if name in at:
+                placed[k] = rect(*(lo + np.array(at[name]) * (hi - lo)), w, h)
+                continue
             c = own.mean(axis=0)
             cands = [c]
             for rad in (0.5, 0.75, 1.0, 1.3, 1.7):
@@ -407,6 +419,7 @@ def panel_map(ax, inst, part, active, zcol, desat=None, mark=()):
         x, y = inst.ue_xy[i]
         if i in bset:
             ax.scatter(x, y, s=18, marker="o",
+                       clip_on=i not in mark,
                        facecolor="#ffd92f" if i in mark else "white",
                        edgecolor="#c1440e", linewidth=1.1, zorder=5,
                        path_effects=halo(1.8))
@@ -518,7 +531,7 @@ def panel_zone_law(ax, r, zcol, first):
     ax.tick_params(labelsize=FS_TICK)
 
 
-def strongest_pair(rep):
+def strongest_pair(rep, only=None):
     """The most dependent pair of boundary UEs in a zone's report.
 
     Returns (tv, ka, kb, joint, product) with the empirical joint over that
@@ -533,6 +546,8 @@ def strongest_pair(rep):
     for a in range(len(bl)):
         for b in range(a + 1, len(bl)):
             ka, kb = bl[a], bl[b]
+            if only and {int(zone.ue[ka]), int(zone.ue[kb])} != set(only):
+                continue
             j = np.zeros((len(zone.cand[ka]), len(zone.cand[kb])))
             for row, wt in zip(codes, w):
                 j[row[ka], row[kb]] += wt
@@ -574,7 +589,9 @@ def panel_boundary(ax, item, inst, reports, zcol, first):
     bad = np.array([not ((rows[:, ka] == x) & (rows[:, kb] == y)).any()
                     for x, y in combos])
 
-    order = np.argsort(-jv)                    # largest joint bar first
+    # the same order in both zones, the shared RB last, so they can be compared
+    same = np.array([zone.cand[ka][x] == zone.cand[kb][y] for x, y in combos])
+    order = sorted(range(len(combos)), key=lambda i: (same[i], -i))
     combos = [combos[i] for i in order]
     jv, pv, bad = jv[order], pv[order], bad[order]
 
@@ -755,9 +772,13 @@ def main():
     pairs.sort(key=lambda it: -it[1][0])
     # the zones of (b) if both have a pair to show, else the most dependent
     at = {reports[it[0]]["zone"].idx: it for it in pairs}
-    pairs = ([at[z] for z in ZONE_PANELS] if all(z in at for z in ZONE_PANELS)
+    at = {z: (at[z][0], strongest_pair(reports[at[z][0]], PAIR))
+          for z in ZONE_PANELS if z in at}
+    pairs = ([at[z] for z in ZONE_PANELS]
+             if len(at) == len(ZONE_PANELS) and all(v[1] for v in at.values())
              else pairs[:N_BND_PANELS])
-    mark = [reports[ri]["zone"].ue[k] for ri, best in pairs for k in best[1:3]]
+    mark = sorted({int(reports[ri]["zone"].ue[k])
+                   for ri, best in pairs for k in best[1:3]})
 
     ax_map = fig.add_subplot(left[0])
     panel_map(ax_map, inst, part, active, zcol, mark=mark)
