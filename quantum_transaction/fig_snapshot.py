@@ -4,7 +4,7 @@ Snapshot figure: one region, partitioned and solved, opened up.
 Panels, each carrying one checkable claim rather than an illustration:
 
  (a) the partition the budget produced -- APs coloured by zone, boundary UEs
-     marked, and every zone labelled with (UEs, state qubits, two-qubit gates)
+     marked, and every zone labelled with its two-qubit gate count
      so the panel itself shows that the partitioner respected the budget;
 
  (b) per-zone accepted laws -- sampled histogram against the exact
@@ -236,7 +236,7 @@ def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol):
     for r in active:
         zone = r["zone"]
         st = part.stats[zone.idx]
-        text = f"Z{zone.idx}\n{st['n_ue']}u {st['q_state']}q\n{st['n2q']}"
+        text = f"Z{zone.idx}\n{st['n2q']}"
         t = ax.text(0, 0, text, fontsize=FS_MAP_ZONE, linespacing=0.9)
         ext = t.get_window_extent(renderer)
         t.remove()

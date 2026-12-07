@@ -62,7 +62,7 @@ Two caches hold the sweeps, since both take minutes to recompute:
 | cache | holds | force a recompute |
 |---|---|---|
 | `../scaling_data.npz` | the 40-instance growth sweep behind `fig_scaling` | `--recollect` |
-| `../ablation_data.npz` | the joint-vs-marginal comparison behind (c3): all 16 campus instances, every one with a centralized optimum | delete the file |
+| `../ablation_data.npz` | the joint-vs-marginal comparison behind (c3): the 14 of 16 campus instances with a centralized optimum | delete the file |
 
 How many panels each row shows is set by `N_ZONE_PANELS` (4) and
 `N_BND_PANELS` (2) in `fig_snapshot.py`; the grid widths follow.
@@ -144,7 +144,7 @@ simply $K_z/\mu_z$.
 | $\pi_{z,i}(v)$ | marginal of boundary UE $i$ held by zone $z$ (Laplace-smoothed, $\alpha=0.5$) | — |
 | $b_i(v)\propto\prod_z\pi_{z,i}(v)$ | consensus belief over UE $i$'s candidates | — |
 | confidence | $\max_v b_i(v)$; decimation commits the highest first | — |
-| exception re-sample | a zone re-drawn because conditioning drove its ESS below $K_{\min}$ | 5 in the snapshot |
+| exception re-sample | a zone re-drawn because conditioning drove its ESS below $K_{\min}$ | 6 in the snapshot |
 
 ### Hardware and circuit cost (Sec. V-C)
 
@@ -262,35 +262,22 @@ is a decaying exponential of distance. On the campus both come from the
 | item | value | source |
 |---|---|---|
 | path loss, LOS / NLOS | UMi Street Canyon | Table 7.4.1-1 |
-| LOS probability | UMi Street Canyon, drawn per link | Table 7.4.2-1 |
-| shadow fading | log-normal, 4 dB LOS, 7.82 dB NLOS, independent per link | Table 7.4.1-1 |
+| LOS probability | weights the LOS and NLOS losses, in dB, into one mean path loss; no shadow fading | Table 7.4.2-1 |
 | carrier | 3.5 GHz (n78) | — |
 | heights | AP 10 m, UE 1.5 m | Table 7.4.1-1 |
 | bandwidth, UE noise figure | 20 MHz, 9 dB | Table 7.8-1 |
 | AP power | 30 dBm (small cell) | — |
-| access threshold | SNR ≥ −6 dB | — |
+| coverage threshold | received power ≥ −93 dBm, about 358 m, close to the 1.2 AP spacings of the square | — |
 | scale | the region is 1.5 km × 1.5 km; one AP spacing is 300 m at `g=5` | `model_geo.M_PER_PX` |
 
-- **Candidates**: the `max_deg` = 2 APs the UE receives most strongly, among
-  those above the access threshold. Each AP offers each UE that lists it one
-  RB of its pool, round robin in order of received power.
+- **Candidates**: the `max_deg` = 2 strongest of the APs covering the UE. Each
+  AP offers every UE it covers one RB of its pool, round robin in order of
+  received power.
 - **Utility**: Shannon spectral efficiency of that link, $\log_2(1+\mathrm{SNR})$
-  in bit/s/Hz. No interference term, because each AP owns a disjoint RB pool.
+  in bit/s/Hz. No interference term: RBs of different APs are distinct here.
 
-Three choices were measured before they were made, over 8 seeds at `g=5`, with
-the region then scaled to 1.86 km:
-
-| variant | median utility of a UE's 2nd AP / its 1st | utilities on the 7.4 bit/s/Hz CQI ceiling |
-|---|---|---|
-| reuse-1 SINR, 44 dBm | 0.03 | — |
-| SNR, 44 dBm, capped | 1.00 | 70 % |
-| SNR, 30 dBm, capped | 0.63 | 28 % (8 % of UEs tie on both) |
-| **SNR, 30 dBm, uncapped** | **0.55** | — |
-
-With every other AP counted as co-channel interference the second AP is the
-first one's main interferer, and the boundary choice nearly vanishes. At the
-44 dBm of the TR 38.901 calibration most links saturate the CQI table, and a
-cap leaves ties the centralized optimum cannot break.
+Drawing LOS and shadow fading per link was tried first. It gave UEs candidates
+up to 1 km away past nearer APs, and a map whose links could not be followed.
 
 ### Real base stations (`real_bs.png`, `bs_sites`)
 
@@ -351,15 +338,15 @@ above.
 
 ## 3. `fig_snapshot` — one region, opened up
 
-Instance `g=5, seed=0`, laid over the campus: 25 APs, 50 UEs, 14 zones,
-35 boundary UEs (70 %), 24 of the 25 APs on a registered mast. Candidates
+Instance `g=5, seed=0`, laid over the campus: 25 APs, 50 UEs, 13 zones,
+24 boundary UEs (48 %), 24 of the 25 APs on a registered mast. Candidates
 and utilities from the TR 38.901 UMi links above.
 
 The seed is chosen for legibility — compact zones, none of them holding a
 single UE, boundary links that can be traced. To keep that presentation choice
 from turning into a quality one, the caption reports where this instance's
-utility ratio falls among the candidates: 99.52 % against a candidate mean of
-98.96 % and a spread of 97.06–99.89 % over the 15 of 16 seeds that have a
+utility ratio falls among the candidates: 99.95 % against a candidate mean of
+99.34 % and a spread of 98.17–100 % over the 13 of 16 seeds that have a
 centralized optimum. `preview_seeds.py` renders the candidates side by side
 and prints the numbers behind the choice.
 
@@ -397,8 +384,7 @@ and prints the numbers behind the choice.
 - **thin orange lines**: each boundary UE joined to the APs that offer it a
   candidate RB. A link crossing a border is exactly the coupling that the
   coordination stage has to resolve.
-- **zone label** `Zn / Nu Qq / G`: zone index, $N_z$ UEs, $Q_z$ state qubits,
-  $G$ two-qubit gates. Every $G$ is below the 2000 budget, so the label makes
+- **zone label** `Zn / G`: zone index, $G$ two-qubit gates. Every $G$ is below the 2000 budget, so the label makes
   the panel self-checking.
 
 ### (b1)–(b4) accepted law of four zones
@@ -476,7 +462,7 @@ marginals versus no marginals; it is whether those marginals are re-taken
 from a list that has been conditioned on each commitment, or read once at the
 start and left alone. The joint list is what makes re-taking them possible.
 
-The mean gap is **+1.6 points** of utility, and 14 of 16 instances improve. That is worth reading against the
+The mean gap is **+1.1 points** of utility, and 11 of 14 instances improve. That is worth reading against the
 total decomposition loss: the distributed result sits about 1 point below the
 centralized optimum, so the joint list is worth roughly as much as the entire
 remaining gap. This is the measured version of the manuscript's statement that

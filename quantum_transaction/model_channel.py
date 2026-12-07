@@ -7,40 +7,24 @@ scaling claim and says nothing about a radio.  On the campus the positions
 are real, so the links are given the 3GPP model for exactly this setting:
 small cells mounted at street level among buildings.
 
-What is taken from TR 38.901 (V17.0.0), and from where:
+What is taken from TR 38.901, and from where:
 
     path loss, LOS and NLOS     Table 7.4.1-1, UMi - Street Canyon
     LOS probability             Table 7.4.2-1, UMi - Street Canyon
-    shadow fading               Table 7.4.1-1, log-normal, 4 dB LOS, 7.82 dB NLOS
-    heights                     h_BS = 10 m, h_UT = 1.5 m (Table 7.4.1-1 defaults)
-    bandwidth, UE noise figure  20 MHz, 9 dB (Table 7.8-1 calibration)
+    heights                     h_BS = 10 m, h_UT = 1.5 m
 
-What is not, and why it is simple:
+A link has its mean path loss: the LOS and NLOS losses in dB, averaged with
+the LOS probability at that distance.  No shadow fading and no LOS state is
+drawn, so received power depends on distance alone, as in coverage planning.
+(Drawing both per link was tried: it hands a UE candidates up to 1 km away
+past nearer APs, and the map cannot be read.)
 
-  * LOS is drawn per link from the probability, not traced through the
-    buildings.  The basemap is an oblique 3D render, whose roofs are drawn
-    displaced from their footprints (see `model_geo.BS_TO_CAMPUS`), so a ray
-    traced over it would be wrong in a way that looks right.
-  * Shadow fading is independent per link.  TR 38.901 correlates it over
-    10-13 m, and UEs on this map are hundreds of metres apart.
-  * No interference.  Each AP owns a disjoint RB pool (Sec. III), so a
-    UE served on one AP's RB shares it with no other AP.  Counting every other
-    AP as co-channel interference instead (reuse 1, full buffer) was tried and
-    leaves a UE's second AP at a median 3% of its first's utility: the second
-    AP is then the first one's main interferer, and the boundary choice the
-    protocol exists to make all but disappears.
-
-  * AP power 30 dBm, a small cell's, not the 44 dBm of the Table 7.8-1
-    calibration.  At 44 dBm, with the region first scaled to 372 m between APs, most UEs hear two APs at
-    over 20 dB, and 70% of all utilities sit on the 7.4 bit/s/Hz ceiling of
-    the 256QAM CQI table: the utilities stop telling the APs apart.
-
-A UE's candidates are the `max_deg` APs it receives most strongly, among the
-ones above the access threshold, and its utility for each is the Shannon
-spectral efficiency of that link, log2(1 + SNR) in bit/s/Hz.  It is not
-capped at the CQI ceiling: at 30 dBm a capped utility still leaves 8% of UEs
-with both candidates on the ceiling, a tie the centralized optimum cannot
-break, while uncapped the median UE's second AP is worth 55% of its first.
+An AP covers a UE whose received power reaches `RX_MIN_DBM`, which puts the
+coverage edge near 1.2 AP spacings at `g=5` -- the radius the square uses.  A
+UE's candidates are the strongest `max_deg` of the APs covering it, and the
+utility of each is the Shannon spectral efficiency log2(1 + SNR), bit/s/Hz.
+AP power is 30 dBm, a small cell's.  There is no interference term: in this
+instance model the RBs of different APs are distinct resources.
 """
 
 import numpy as np
@@ -52,9 +36,7 @@ H_E = 1.0             # m, effective environment height for the breakpoint
 P_TX_DBM = 30.0       # over the whole band
 BW_HZ = 20e6
 NF_DB = 9.0
-SF_LOS_DB = 4.0
-SF_NLOS_DB = 7.82
-SNR_MIN_DB = -6.0     # access threshold
+RX_MIN_DBM = -93.0    # coverage threshold
 
 C = 299_792_458.0
 
@@ -89,17 +71,17 @@ def pathloss_db(d2d, los, fc_ghz=FC_GHZ, h_bs=H_BS, h_ut=H_UT):
     return np.where(los, pl_los, np.maximum(pl_los, pl_nlos))
 
 
-def links(rng, ue_m, ap_m):
-    """Received power (dBm), SNR (dB) and LOS state of every UE-AP link.
+def mean_pathloss_db(d2d):
+    """LOS and NLOS path loss averaged with the LOS probability, dB."""
+    p = p_los(d2d)
+    return p * pathloss_db(d2d, True) + (1.0 - p) * pathloss_db(d2d, False)
 
-    `ue_m`, `ap_m` are positions in metres.  One LOS draw and one shadowing
-    draw per link, from `rng`, so an instance stays a function of its seed.
-    """
+
+def links(ue_m, ap_m):
+    """Received power (dBm) and SNR (dB) of every UE-AP link, from metres."""
     d2d = np.linalg.norm(ue_m[:, None, :] - ap_m[None, :, :], axis=2)
-    los = rng.random(d2d.shape) < p_los(d2d)
-    sf = rng.normal(0.0, 1.0, d2d.shape) * np.where(los, SF_LOS_DB, SF_NLOS_DB)
-    rx = P_TX_DBM - pathloss_db(d2d, los) - sf
-    return rx, rx - noise_dbm(), los
+    rx = P_TX_DBM - mean_pathloss_db(d2d)
+    return rx, rx - noise_dbm()
 
 
 def spectral_efficiency(snr_db):

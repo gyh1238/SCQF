@@ -125,7 +125,7 @@ def make_instance(g=5, ue_per_ap=2.0, n_rb_per_ap=4, radius=1.2,
         ue_xy = rng.uniform(-0.5, g - 0.5, size=(n_ue, 2))
 
     if geo:
-        cand, util, keep = _umi_candidates(rng, ap_xy, ue_xy, rb_owner,
+        cand, util, keep = _umi_candidates(ap_xy, ue_xy, rb_owner,
                                            window.m_per_unit, max_deg)
         return Instance(ap_xy=ap_xy, ue_xy=ue_xy[keep], rb_owner=rb_owner,
                         cand=cand, util=util, w_rb=w_rb, w_ap=w_ap, g=g,
@@ -165,20 +165,18 @@ def make_instance(g=5, ue_per_ap=2.0, n_rb_per_ap=4, radius=1.2,
                     geo=window)
 
 
-def _umi_candidates(rng, ap_xy, ue_xy, rb_owner, m_per_unit, max_deg):
+def _umi_candidates(ap_xy, ue_xy, rb_owner, m_per_unit, max_deg):
     """Candidates and utilities on the campus, from TR 38.901 UMi links.
 
-    A UE's candidates are the `max_deg` APs it receives most strongly among
-    those above the access threshold, and the utility of each is the spectral
-    efficiency of that link; see
-    `model_channel`.  An AP offers each UE that lists it one RB of its own
-    pool, round robin in order of received power, so the UEs it hears best
-    are spread over its RBs first -- the same rule as on the square, with
-    received power where distance was.
+    An AP covers the UEs it reaches above the received-power threshold and
+    offers each of them one RB of its own pool, round robin in order of
+    received power -- the rule of the square, with received power where
+    distance was.  A UE keeps the `max_deg` strongest of the APs covering it,
+    each worth the spectral efficiency of its link; see `model_channel`.
     """
     import model_channel as ch
-    rx, snr, _ = ch.links(rng, ue_xy * m_per_unit, ap_xy * m_per_unit)
-    heard = snr >= ch.SNR_MIN_DB
+    rx, snr = ch.links(ue_xy * m_per_unit, ap_xy * m_per_unit)
+    heard = rx >= ch.RX_MIN_DBM
     picks = []
     for i in range(len(ue_xy)):
         ok = np.where(heard[i])[0]
@@ -186,11 +184,11 @@ def _umi_candidates(rng, ap_xy, ue_xy, rb_owner, m_per_unit, max_deg):
 
     offer = {}
     for a in range(len(ap_xy)):
-        listed = [i for i, p in enumerate(picks) if a in p]
-        listed.sort(key=lambda i: -rx[i, a])
+        covered = np.where(heard[:, a])[0]
+        covered = covered[np.argsort(-rx[covered, a])]
         pool = np.where(rb_owner == a)[0]
-        for rank, i in enumerate(listed):
-            offer[(i, a)] = int(pool[rank % len(pool)])
+        for rank, i in enumerate(covered):
+            offer[(int(i), a)] = int(pool[rank % len(pool)])
 
     cand, util, keep = [], [], []
     for i, p in enumerate(picks):
