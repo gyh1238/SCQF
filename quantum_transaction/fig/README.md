@@ -40,7 +40,7 @@ Panels:
 | `panels/scaling_c_utility_ratio.*` | (c) utility ratio vs. zones |
 
 The zone indices and UE indices in the panel names are those of the snapshot
-instance (`g=5, seed=0`); they change if that instance changes, and each
+instance (`g=5, seed=19`); they change if that instance changes, and each
 script clears its own panels before writing so stale names cannot linger.
 
 Regenerate everything with:
@@ -144,7 +144,7 @@ simply $K_z/\mu_z$.
 | $\pi_{z,i}(v)$ | marginal of boundary UE $i$ held by zone $z$ (Laplace-smoothed, $\alpha=0.5$) | — |
 | $b_i(v)\propto\prod_z\pi_{z,i}(v)$ | consensus belief over UE $i$'s candidates | — |
 | confidence | $\max_v b_i(v)$; decimation commits the highest first | — |
-| exception re-sample | a zone re-drawn because conditioning drove its ESS below $K_{\min}$ | 6 in the snapshot |
+| exception re-sample | a zone re-drawn because conditioning drove its ESS below $K_{\min}$ | 5 in the snapshot |
 
 ### Hardware and circuit cost (Sec. V-C)
 
@@ -177,7 +177,7 @@ the instances used) because an AP is the atom of the partition.
 | `n_rb_per_ap` | RBs per AP | 4 |
 | `radius` | coverage radius (AP spacing is 1.0); square only | 1.2 |
 | `max_deg` | candidates kept per UE, strongest APs first | 2 |
-| `seed` | instance seed | 0 – 15 (14 in the snapshot) |
+| `seed` | instance seed | 0 – 199 searched (19 in the snapshot) |
 | `geo` | take positions from the campus rasters | on for `fig_snapshot`, off for `fig_scaling` |
 
 Only `g` changes along the growth axis. Every density is held fixed, so
@@ -338,15 +338,15 @@ above.
 
 ## 3. `fig_snapshot` — one region, opened up
 
-Instance `g=5, seed=0`, laid over the campus: 25 APs, 50 UEs, 13 zones,
-24 boundary UEs (48 %), 24 of the 25 APs on a registered mast. Candidates
+Instance `g=5, seed=19`, laid over the campus: 25 APs, 50 UEs, 14 zones,
+22 boundary UEs (44 %), 24 of the 25 APs on a registered mast. Candidates
 and utilities from the TR 38.901 UMi links above.
 
 The seed is chosen for legibility — compact zones, none of them holding a
 single UE, boundary links that can be traced. To keep that presentation choice
 from turning into a quality one, the caption reports where this instance's
-utility ratio falls among the candidates: 99.95 % against a candidate mean of
-99.34 % and a spread of 98.17–100 % over the 13 of 16 seeds that have a
+utility ratio falls among the candidates: 99.25 % against a candidate mean of
+99.34 % and a spread of 98.17–100 % over the 13 of seeds 0–15 that have a
 centralized optimum. `preview_seeds.py` renders the candidates side by side
 and prints the numbers behind the choice.
 

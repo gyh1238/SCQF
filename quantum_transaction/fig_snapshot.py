@@ -61,7 +61,7 @@ from model_cost import BUDGET_DEFAULT
 PANEL_DIR = "fig/panels"
 
 G = 5
-SEED = 0           # chosen for legibility; see pick_seed and preview_seeds.py
+SEED = 19          # chosen for legibility; see pick_seed and preview_seeds.py
 BETA = 1.5
 K_ACCEPT = 200
 SHOT_BUDGET = 10_000
@@ -81,7 +81,7 @@ GEO = True         # place the region on the campus rasters; see model_geo.py
 BASEMAP_DESAT = 0.0    # how far the campus is pulled toward its own luminance
 
 N_ZONE_PANELS = 2
-ZONE_PANELS = (13, 2)   # one-AP zone beside a three-AP one
+ZONE_PANELS = (10, 6)   # one-AP zone beside a three-AP one
 N_BND_PANELS = 2
 ABLATION_CACHE = "ablation_data.npz"
 ABLATION_G = (4, 5, 6, 7)
