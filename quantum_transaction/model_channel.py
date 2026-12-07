@@ -31,7 +31,7 @@ What is not, and why it is simple:
     protocol exists to make all but disappears.
 
   * AP power 30 dBm, a small cell's, not the 44 dBm of the Table 7.8-1
-    calibration.  At 44 dBm and 372 m between APs most UEs hear two APs at
+    calibration.  At 44 dBm, with the region first scaled to 372 m between APs, most UEs hear two APs at
     over 20 dB, and 70% of all utilities sit on the 7.4 bit/s/Hz ceiling of
     the 256QAM CQI table: the utilities stop telling the APs apart.
 

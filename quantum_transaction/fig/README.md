@@ -269,7 +269,7 @@ is a decaying exponential of distance. On the campus both come from the
 | bandwidth, UE noise figure | 20 MHz, 9 dB | Table 7.8-1 |
 | AP power | 30 dBm (small cell) | — |
 | access threshold | SNR ≥ −6 dB | — |
-| scale | 1.25 m/px, from the football pitch in the track; one AP spacing is 372 m at `g=5` | `model_geo.M_PER_PX` |
+| scale | region simulated as 1.5 km × 1.5 km (nominal; the ground measures about 1.3 km × 1.4 km); one AP spacing is 300 m at `g=5` | `model_geo.M_PER_PX` |
 
 - **Candidates**: the `max_deg` = 2 APs the UE receives most strongly, among
   those above the access threshold. Each AP offers each UE that lists it one
@@ -277,7 +277,8 @@ is a decaying exponential of distance. On the campus both come from the
 - **Utility**: Shannon spectral efficiency of that link, $\log_2(1+\mathrm{SNR})$
   in bit/s/Hz. No interference term, because each AP owns a disjoint RB pool.
 
-Three choices were measured before they were made, over 8 seeds at `g=5`:
+Three choices were measured before they were made, over 8 seeds at `g=5`, with
+the region then scaled to 1.86 km:
 
 | variant | median utility of a UE's 2nd AP / its 1st | utilities on the 7.4 bit/s/Hz CQI ceiling |
 |---|---|---|
@@ -351,14 +352,14 @@ above.
 ## 3. `fig_snapshot` — one region, opened up
 
 Instance `g=5, seed=0`, laid over the campus: 25 APs, 50 UEs, 14 zones,
-36 boundary UEs (72 %), 24 of the 25 APs on a registered mast. Candidates
+35 boundary UEs (70 %), 24 of the 25 APs on a registered mast. Candidates
 and utilities from the TR 38.901 UMi links above.
 
 The seed is chosen for legibility — compact zones, none of them holding a
 single UE, boundary links that can be traced. To keep that presentation choice
 from turning into a quality one, the caption reports where this instance's
-utility ratio falls among the candidates: 99.25 % against a candidate mean of
-99.04 % and a spread of 97.26–99.90 % over the 15 of 16 seeds that have a
+utility ratio falls among the candidates: 99.52 % against a candidate mean of
+98.96 % and a spread of 97.06–99.89 % over the 15 of 16 seeds that have a
 centralized optimum. `preview_seeds.py` renders the candidates side by side
 and prints the numbers behind the choice.
 
@@ -475,7 +476,7 @@ marginals versus no marginals; it is whether those marginals are re-taken
 from a list that has been conditioned on each commitment, or read once at the
 start and left alone. The joint list is what makes re-taking them possible.
 
-The mean gap is **+0.8 points** of utility, and 12 of 16 instances improve. That is worth reading against the
+The mean gap is **+1.6 points** of utility, and 14 of 16 instances improve. That is worth reading against the
 total decomposition loss: the distributed result sits about 1 point below the
 centralized optimum, so the joint list is worth roughly as much as the entire
 remaining gap. This is the measured version of the manuscript's statement that
