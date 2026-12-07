@@ -13,7 +13,7 @@ a slide or a paper column without a white box.
 | `panels/*.pdf` | each panel alone, vector, for LaTeX `\includegraphics` |
 | `panels/*.svg` | each panel alone, vector, for editing in Inkscape/Illustrator |
 | `panels/*.png` | each panel alone, raster at 200 dpi, for quick viewing |
-| `seed_preview_1.png`, `seed_preview_2.png` | candidate snapshot regions side by side (`preview_seeds.py`) |
+| `seed_preview_1.png` – `seed_preview_4.png` | candidate snapshot regions side by side (`preview_seeds.py`) |
 | `campus.png` | basemap the snapshot region is cut from, and drawn over |
 | `ap_allowed_mask.png` | where an AP may stand: rooftops and lots, roads removed |
 | `ue_allowed_mask.png` | where a UE may stand: open ground only |
@@ -48,7 +48,7 @@ Regenerate everything with:
 ```bash
 python fig_scaling.py               # --recollect to redo the sweep
 python fig_snapshot.py
-python preview_seeds.py 48 12            # only to re-choose the region
+python preview_seeds.py 200 24           # only to re-choose the region
 ```
 
 Both figure scripts write the composite and the panels in one run. Panels are

@@ -11,7 +11,8 @@ choice: how many APs the ground actually accepted, how evenly the
 partitioner split the region, whether it left many single-AP zones, how
 heavy the boundary is, and how tangled the map looks.  Tangle is the number
 of crossings between drawn UE-to-AP links; the sheets show the least tangled
-seeds first.  The utility ratio is printed but never sorted on, so the
+seeds first, after those whose zones are each one connected territory
+and all hold UEs.  The utility ratio is printed but never sorted on, so the
 choice stays one of legibility.
 
 Instances come from `fig_snapshot.build_instance`, so the preview is
@@ -55,6 +56,28 @@ def tangle(inst, part):
     return n, scale * sum(float(np.linalg.norm(a - b)) for a, b in seg)
 
 
+def fragments(inst, part, n=200):
+    """How many pieces the zone territories are in beyond one per zone."""
+    from scipy import ndimage as ndi
+    t = (np.arange(n) + 0.5) / n * inst.geo.side
+    gx, gy = np.meshgrid(t, t)
+    d2 = ((gx[..., None] - inst.ap_xy[:, 0]) ** 2
+          + (gy[..., None] - inst.ap_xy[:, 1]) ** 2)
+    terr = part.zone_of[np.argmin(d2, axis=2)]
+    return sum(ndi.label(terr == z)[1] - 1 for z in range(part.n_zones))
+
+
+def looks(seed):
+    """What the map of `seed` looks like, without running the protocol on it."""
+    inst = snap.build_instance(seed)
+    part = partition_aps(inst)
+    frag = fragments(inst, part)
+    empty = sum(st["n_ue"] == 0 for st in part.stats)
+    ones = sum(st["n_ue"] == 1 for st in part.stats)
+    return (frag, empty + ones, tangle(inst, part)[0],
+            sum(len(z) == 1 for z in part.zones)), seed
+
+
 def evaluate(seed):
     inst = snap.build_instance(seed)
     opt, _, ok = solve_centralized(inst)
@@ -70,7 +93,7 @@ def evaluate(seed):
     n_ap = [len(z) for z in part.zones if z]
     n_ue = [r["zone"].n_ue for r in active]
     cross, length = tangle(inst, part)
-    return dict(cross=cross, length=length, n_bnd=len(part.boundary),
+    return dict(frag=fragments(inst, part), cross=cross, length=length, n_bnd=len(part.boundary),
                 empty=part.n_zones - len(active), exc=res["exceptions"],
                 seed=seed, inst=inst, part=part, res=res, active=active,
                 ratio=100.0 * res["utility"] / opt, n_ap=inst.n_ap,
@@ -79,22 +102,22 @@ def evaluate(seed):
                 bdens=100.0 * part.boundary_density)
 
 
-def main(n_seeds=48, n_shown=12):
-    scored = [(s, evaluate(s)) for s in range(n_seeds)]
-    cands = [c for _, c in scored if c]
-    dropped = [s for s, c in scored if c is None]
-    if dropped:
-        # On the campus a draw can be genuinely infeasible -- UEs bunch onto
-        # open ground faster than the APs facing it can admit them -- and the
-        # centralized reference then has no optimum to divide by.  Say which
-        # seeds went, so a thin contact sheet does not look like a bug.
-        print(f"infeasible, or not completed, for seeds {dropped}; "
-              f"{len(cands)}/{n_seeds} left")
-    cands.sort(key=lambda c: (c["cross"], c["length"]))
-    print(f"{'seed':>4} {'cross':>6} {'km':>5} {'APs':>4} {'UEs':>4} {'zones':>6} "
+def main(n_seeds=200, n_shown=24):
+    ranked = sorted(looks(s) for s in range(n_seeds))
+    print(f"{sum(k[0] == 0 for k, _ in ranked)} of {n_seeds} seeds have "
+          "every zone in one piece")
+    cands = []
+    for _, sd in ranked:             # infeasible draws are passed over
+        if len(cands) == n_shown:
+            break
+        if (c := evaluate(sd)) is not None:
+            cands.append(c)
+        else:
+            print(f"seed {sd} passed over: no feasible result")
+    print(f"{'seed':>4} {'frag':>5} {'cross':>6} {'km':>5} {'APs':>4} {'UEs':>4} {'zones':>6} "
           f"{'empty':>6} {'1-AP':>5} {'|B|':>4} {'|B|%':>5} {'resamp':>7} {'ratio%':>7}")
     for c in cands:
-        print(f"{c['seed']:>4} {c['cross']:>6} {c['length'] / 1000:>5.1f} "
+        print(f"{c['seed']:>4} {c['frag']:>5} {c['cross']:>6} {c['length'] / 1000:>5.1f} "
               f"{c['n_ap']:>4} {c['inst'].n_ue:>4} {c['zones']:>6} {c['empty']:>6} "
               f"{c['singles']:>5} {c['n_bnd']:>4} {c['bdens']:>5.0f} "
               f"{c['exc']:>7} {c['ratio']:>7.2f}")
