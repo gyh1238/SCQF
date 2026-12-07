@@ -81,7 +81,7 @@ GEO = True         # place the region on the campus rasters; see model_geo.py
 BASEMAP_DESAT = 0.0    # how far the campus is pulled toward its own luminance
 
 N_ZONE_PANELS = 2
-ZONE_PANELS = (10, 6)   # one-AP zone beside a three-AP one
+ZONE_PANELS = (10, 5)   # the two zones (b) and (c) both look into
 N_BND_PANELS = 2
 ABLATION_CACHE = "ablation_data.npz"
 ABLATION_G = (4, 5, 6, 7)
@@ -201,7 +201,7 @@ def _tag(ax, letter):
     ax.title.set_text(f"({letter}) {ax.title.get_text()}")
 
 
-def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol):
+def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark=()):
     """Zone labels placed where they cover the fewest APs.
 
     A label used to sit just above its APs' centroid, and on the campus that
@@ -232,6 +232,29 @@ def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol):
     aps = [rect(x, y, 2 * ap_half, 2 * ap_half) for x, y in inst.ap_xy]
     ues = [rect(*inst.ue_xy[i], 2 * ue_half, 2 * ue_half) for i in bset]
 
+    # number the UEs panel (c) discusses, first, so the zone labels keep clear
+    angles = np.deg2rad(np.arange(0, 360, 22.5))
+    for i in mark:
+        kw = dict(fontsize=FS_MAP_ZONE, fontweight="bold", color="#c1440e",
+                  ha="center", va="center", zorder=7,
+                  path_effects=[withStroke(linewidth=1.8, foreground="white")])
+        t = ax.text(*inst.ue_xy[i], str(i), **kw)
+        ext = t.get_window_extent(renderer)
+        w, h = ext.width * dpp, ext.height * dpp * 0.8
+        best = None
+        for a in angles:
+            u = np.array([np.cos(a), np.sin(a)])
+            p = inst.ue_xy[i] + u * (ue_half + 1.0 * pt) + u * np.array([w, h]) / 2
+            box = rect(*p, w, h)
+            cost = (sum(overlap(box, q) for q in aps)
+                    + sum(overlap(box, q) for q in ues)) / (w * h)
+            cost += 10 * (box[0] < lo[0] or box[1] < lo[1]
+                          or box[2] > hi[0] or box[3] > hi[1])
+            if best is None or cost < best[0] - 1e-9:
+                best = (cost, p, box)
+        t.set_position(best[1])
+        aps.append(best[2])
+
     items = []
     for r in active:
         zone = r["zone"]
@@ -244,7 +267,6 @@ def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol):
         items.append((text, inst.ap_xy[zone.aps], ext.width * dpp + pad,
                       ext.height * dpp + pad, zcol.get(zone.idx, "#999999")))
 
-    angles = np.deg2rad(np.arange(0, 360, 22.5))
     placed = [None] * len(items)
     for _ in range(3):                    # greedy, then two passes of re-placing
         for k, (text, own, w, h, _) in enumerate(items):
@@ -281,7 +303,7 @@ def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol):
                               lw=1.3, alpha=0.9))
 
 
-def panel_map(ax, inst, part, active, zcol, desat=None):
+def panel_map(ax, inst, part, active, zcol, desat=None, mark=()):
     """(a) the partition, annotated with the resources it produced.
 
     Zones are drawn as territories -- each point of the plane is shaded by
@@ -384,7 +406,8 @@ def panel_map(ax, inst, part, active, zcol, desat=None):
     for i in range(inst.n_ue):
         x, y = inst.ue_xy[i]
         if i in bset:
-            ax.scatter(x, y, s=18, marker="o", facecolor="white",
+            ax.scatter(x, y, s=18, marker="o",
+                       facecolor="#ffd92f" if i in mark else "white",
                        edgecolor="#c1440e", linewidth=1.1, zorder=5,
                        path_effects=halo(1.8))
         else:
@@ -403,7 +426,7 @@ def panel_map(ax, inst, part, active, zcol, desat=None):
     ax.set_aspect("equal")
     ax.set_xlim(lo[0], hi[0])
     ax.set_ylim(lo[1], hi[1])
-    _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol)
+    _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark)
     ax.legend(handles=[
         Patch(facecolor="#bbbbbb", edgecolor="black", label="AP (colour = zone)"),
         plt.Line2D([], [], color=_tint("#c1440e", 0.55), lw=0.9,
@@ -411,7 +434,9 @@ def panel_map(ax, inst, part, active, zcol, desat=None):
         plt.Line2D([], [], marker="o", ls="", mfc="white", mec="#c1440e",
                    mew=1.1, ms=5, label="boundary UE"),
         plt.Line2D([], [], marker="o", ls="", color="#999999", ms=3.5,
-                   label="interior UE")],
+                   label="interior UE")]
+        + ([plt.Line2D([], [], marker="o", ls="", mfc="#ffd92f", mec="#c1440e",
+                       mew=1.1, ms=5, label="UE in (c)")] if mark else []),
         loc="upper left", bbox_to_anchor=(-0.01, -0.005), fontsize=FS_MAP_KEY,
         ncol=2, frameon=False, handletextpad=0.4, columnspacing=0.8,
         borderpad=0.2, labelspacing=0.25, handlelength=1.6,
@@ -725,8 +750,17 @@ def main():
                            wspace=0, hspace=row_gap / h_ax)
     cell = {(r, c): blk[r, 2 * c] for r in range(2) for c in range(3)}
 
+    pairs = [(ri, best) for ri, rep in enumerate(reports)
+             if (best := strongest_pair(rep)) is not None]
+    pairs.sort(key=lambda it: -it[1][0])
+    # the zones of (b) if both have a pair to show, else the most dependent
+    at = {reports[it[0]]["zone"].idx: it for it in pairs}
+    pairs = ([at[z] for z in ZONE_PANELS] if all(z in at for z in ZONE_PANELS)
+             else pairs[:N_BND_PANELS])
+    mark = [reports[ri]["zone"].ue[k] for ri, best in pairs for k in best[1:3]]
+
     ax_map = fig.add_subplot(left[0])
-    panel_map(ax_map, inst, part, active, zcol)
+    panel_map(ax_map, inst, part, active, zcol, mark=mark)
     _tag(ax_map, "a")
 
     by_idx = {r["zone"].idx: r for r in active}
@@ -738,10 +772,6 @@ def main():
         panel_zone_law(ax, r, zcol, j == 0)
         _tag(ax, f"b{j + 1}")
 
-    pairs = [(ri, best) for ri, rep in enumerate(reports)
-             if (best := strongest_pair(rep)) is not None]
-    pairs.sort(key=lambda it: -it[1][0])
-    pairs = pairs[:N_BND_PANELS]
     for j, item in enumerate(pairs):
         ax = fig.add_subplot(cell[1, j])
         panel_boundary(ax, item, inst, reports, zcol, j == 0)
@@ -770,7 +800,7 @@ def main():
     for old in glob.glob(f"{PANEL_DIR}/snapshot_*"):
         os.remove(old)
     specs = [("snapshot_a_partition", (6.4, 6.4),
-              lambda ax: panel_map(ax, inst, part, active, zcol))]
+              lambda ax: panel_map(ax, inst, part, active, zcol, mark=mark))]
     for j, r in enumerate(zone_panels):
         specs.append((f"snapshot_b{j+1}_zone_law_Z{r['zone'].idx}", (4.2, 3.2),
                       lambda ax, r=r: panel_zone_law(ax, r, zcol, True)))
@@ -792,7 +822,7 @@ def main():
         # one setting apart -- written rather than rebuilt by hand.
         specs.append(("snapshot_a_partition_muted_basemap", (6.4, 6.4),
                       lambda ax: panel_map(ax, inst, part, active, zcol,
-                                           desat=0.85)))
+                                           desat=0.85, mark=mark)))
 
     for stem, size, draw in specs:
         f, a = plt.subplots(figsize=size)
