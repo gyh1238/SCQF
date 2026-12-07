@@ -609,14 +609,11 @@ def panel_boundary(ax, item, inst, reports, zcol, first):
     ax.set_ylim(0, top * 1.75)                     # headroom for the key
     ax.set_yticks([t for t in np.arange(0, 1.01, 0.2) if t <= top * 1.3])
     for i in np.where(bad)[0]:
-        # one short word: two lines were wide enough to reach the neighbouring
-        # bar once the composite narrows these panels
-        # right-aligned to the bar so it cannot run off the axes, and lifted
-        # clear of the neighbouring bars it now extends over
-        y = max([pv[i]] + [max(jv[k], pv[k]) for k in (i - 1,) if k >= 0])
-        ax.annotate("infeasible", (i + 0.37, y), textcoords="offset points",
-                    xytext=(0, 3), ha="right", va="bottom", fontsize=FS_LEGEND,
-                    color="#c1440e")
+        # upright on its own bar, as in (b): written across, the word lay over
+        # the neighbouring bars and seemed to name them
+        ax.annotate("infeasible", (i + 0.19, pv[i]), textcoords="offset points",
+                    xytext=(0, 2.5), ha="center", va="bottom", rotation=90,
+                    fontsize=FS_LEGEND, color="#c1440e")
 
     ax.set_title(f"zone Z{zone.idx},\nboundary UEs {ua} & {ub}",
                  fontsize=FS_TITLE)
