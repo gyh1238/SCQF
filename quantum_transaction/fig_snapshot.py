@@ -589,7 +589,12 @@ def panel_boundary(ax, item, inst, reports, zcol, first):
     bad = np.array([not ((rows[:, ka] == x) & (rows[:, kb] == y)).any()
                     for x, y in combos])
 
-    order = np.argsort(-jv)                    # largest joint bar first
+    # an order set by the RBs alone, the shared ones last, so two zones showing
+    # the same UEs have the same axis and differ in which bar is ruled out
+    rb = [(int(zone.cand[ka][x]), int(zone.cand[kb][y])) for x, y in combos]
+    order = sorted(range(len(combos)),
+                   key=lambda i: (rb[i][0] == rb[i][1],
+                                  rb[i][0] if rb[i][0] == rb[i][1] else -rb[i][0]))
     combos = [combos[i] for i in order]
     jv, pv, bad = jv[order], pv[order], bad[order]
 
