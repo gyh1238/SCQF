@@ -81,7 +81,7 @@ GEO = True         # place the region on the campus rasters; see model_geo.py
 BASEMAP_DESAT = 0.0    # how far the campus is pulled toward its own luminance
 
 N_ZONE_PANELS = 2
-ZONE_PANELS = (10, 5)   # the two zones (b) and (c) both look into
+ZONE_PANELS = (10, 11)   # adjacent zones, shown in both (b) and (c)
 N_BND_PANELS = 2
 ABLATION_CACHE = "ablation_data.npz"
 ABLATION_G = (4, 5, 6, 7)
