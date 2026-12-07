@@ -243,7 +243,7 @@ def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark=()):
         kw = dict(fontsize=FS_MAP_ZONE, fontweight="bold", color="#c1440e",
                   ha="center", va="center", zorder=7,
                   path_effects=[withStroke(linewidth=1.8, foreground="white")])
-        t = ax.text(*inst.ue_xy[i], str(i), **kw)
+        t = ax.text(*inst.ue_xy[i], f"UE {i}", **kw)
         ext = t.get_window_extent(renderer)
         w, h = ext.width * dpp, ext.height * dpp * 0.8
         best = None
@@ -447,9 +447,7 @@ def panel_map(ax, inst, part, active, zcol, desat=None, mark=()):
         plt.Line2D([], [], marker="o", ls="", mfc="white", mec="#c1440e",
                    mew=1.1, ms=5, label="boundary UE"),
         plt.Line2D([], [], marker="o", ls="", color="#999999", ms=3.5,
-                   label="interior UE")]
-        + ([plt.Line2D([], [], marker="o", ls="", mfc="#ffd92f", mec="#c1440e",
-                       mew=1.1, ms=5, label="UE in (c)")] if mark else []),
+                   label="interior UE")],
         loc="upper left", bbox_to_anchor=(-0.01, -0.005), fontsize=FS_MAP_KEY,
         ncol=2, frameon=False, handletextpad=0.4, columnspacing=0.8,
         borderpad=0.2, labelspacing=0.25, handlelength=1.6,
