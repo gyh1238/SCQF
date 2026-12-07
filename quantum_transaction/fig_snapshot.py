@@ -622,8 +622,8 @@ def panel_boundary(ax, item, inst, reports, zcol, first):
     if first:
         ax.set_ylabel("probability", fontsize=FS_LABEL)
     ax.legend(fontsize=FS_LEGEND, framealpha=0.9, loc="upper right",
-              borderpad=0.2, labelspacing=0.2, handlelength=1.0,
-              handletextpad=0.3, borderaxespad=0.2)
+              borderpad=0.12, labelspacing=0.2, handlelength=0.75,
+              handletextpad=0.25, borderaxespad=0.2)
     ax.tick_params(labelsize=FS_TICK)
 
 
@@ -688,9 +688,8 @@ def panel_ablation(ax, data, first=False):
     ax.plot(lo_v, hi_v, "o", ms=4.2, color=COL_RATIO, mec="white", mew=0.6,
             zorder=3)
 
-    won = int((hi_v > lo_v).sum())
     gap = float((hi_v - lo_v).mean())
-    ax.text(0.96, 0.03, f"+{gap:.1f} pp avg,\n{won}/{len(data)} above",
+    ax.text(0.96, 0.03, f"+{gap:.1f} pp avg",
             transform=ax.transAxes, ha="right", va="bottom",
             fontsize=FS_LEGEND, color=COL_RATIO, linespacing=1.25)
 
@@ -699,9 +698,10 @@ def panel_ablation(ax, data, first=False):
     ticks = [t for t in range(90, 101, 2) if lo <= t <= hi]
     ax.set_xticks(ticks)
     ax.set_yticks(ticks)
-    ax.set_title("cost of dropping\nthe joint list", fontsize=FS_TITLE)
+    ax.set_title("effect of sequential\nconditioning", fontsize=FS_TITLE)
     ax.set_xlabel("one-pass [%]", fontsize=FS_LABEL)
-    ax.set_ylabel("re-conditioned [%]", fontsize=FS_LABEL)
+    ax.set_ylabel("sequential\nconditioning [%]", fontsize=FS_LABEL,
+                  linespacing=1.15, labelpad=1)
     ax.grid(alpha=0.3, lw=0.5)
     ax.tick_params(labelsize=FS_TICK)
 
@@ -717,7 +717,7 @@ def panel_order(ax, res):
     ax.plot(np.arange(1, len(conf) + 1), conf, "o", ms=2.6, color="#1f6fb4")
     ax.set_ylim(-0.02, 1.02)
     ax.set_xlabel("boundary UE", fontsize=FS_LABEL)
-    ax.set_ylabel(r"confidence $\gamma_i$", fontsize=FS_LABEL)
+    ax.set_ylabel("confidence", fontsize=FS_LABEL)
     n_exc = res["exceptions"]
     # The re-sample count moves off the title and into the panel.  This is the
     # narrowest column in the composite and the panel letter now sits in front
@@ -751,7 +751,7 @@ def main():
     # order above, the three (c) panels below.  Stacking the panels instead
     # made the figure a page tall.  Positions are in inches; the block's
     # columns are separated by spacer columns sized to what sits in the gap
-    # (tick labels only in the middle, a y-label before the third column).
+    # (tick labels only in the middle, a two-line y-label before the third column).
     H = 3.95
     t_top, map_w, b_bot, row_gap = 0.36, 2.6, 0.52, 0.72
     top_f = 1 - t_top / H
@@ -760,7 +760,7 @@ def main():
                             top=top_f, bottom=top_f - map_w / H)
     x0, x1 = (0.03 + map_w + 0.56) / FIG_W, 0.975
     h_ax = (H - t_top - b_bot - row_gap) / 2
-    blk = fig.add_gridspec(2, 5, width_ratios=[1, 0.44, 1, 0.48, 1],
+    blk = fig.add_gridspec(2, 5, width_ratios=[1, 0.44, 1, 0.58, 1],
                            left=x0, right=x1, top=top_f, bottom=b_bot / H,
                            wspace=0, hspace=row_gap / h_ax)
     cell = {(r, c): blk[r, 2 * c] for r in range(2) for c in range(3)}

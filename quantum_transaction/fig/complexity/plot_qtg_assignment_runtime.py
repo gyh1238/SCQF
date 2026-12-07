@@ -192,7 +192,7 @@ def draw(output_dir: Path) -> tuple[Path, Path]:
             linewidth=1.5, label="Proposed serial", zorder=4)
     ax.plot(n_values, proposed_enhanced, color=colors["Proposed, enhanced"],
             linewidth=1.5, linestyle=(0, (5, 2)),
-            label=r"Proposed enhanced ($Q^{\mathrm{cnt}}=3$, $R_{\mathrm{cnt}}=4$)",
+            label=r"Proposed parallel ($R_{\mathrm{cnt}}=4$)",
             zorder=4)
     ax.plot(n_values, gas, color=colors["GAS"], linewidth=1.5, label="GAS",
             zorder=3)

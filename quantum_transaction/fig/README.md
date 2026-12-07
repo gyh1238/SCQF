@@ -33,7 +33,7 @@ Panels:
 | `panels/snapshot_b4_zone_law_Z10.*` | (b4) zone Z10, 1 AP |
 | `panels/snapshot_c1_joint_Z13_UE6_16.*` | (c1) joint vs. marginals, zone Z13 |
 | `panels/snapshot_c2_joint_Z0_UE30_38.*` | (c2) joint vs. marginals, zone Z0 |
-| `panels/snapshot_c3_ablation_joint_vs_marginals.*` | (c3) what dropping the joint list costs |
+| `panels/snapshot_c3_ablation_joint_vs_marginals.*` | (c3) effect of sequential conditioning |
 | `panels/snapshot_d_decimation_order.*` | (d) order the boundary UEs were fixed |
 | `panels/scaling_a_circuit_cost.*` | (a) two-qubit gate count vs. zones |
 | `panels/scaling_b_coordination_cost.*` | (b) classical report volume vs. zones |
@@ -449,8 +449,7 @@ how the gap varies with size. One point per instance. The horizontal axis
 is the utility reached when each zone's marginals are taken once and not
 revisited; the vertical axis is the utility reached when the retained joint
 list is re-conditioned after every commitment. Points above the grey diagonal, labelled *equal*, are instances where keeping
-the joint list helped; the corner note gives the mean gap and how many of the
-16 improved. Everything else is held fixed
+the joint list helped; the corner note gives the mean gap. Everything else is held fixed
 between the two runs — sampler, feasibility guard, commitment order — so the
 gap is attributable to the report format alone.
 
