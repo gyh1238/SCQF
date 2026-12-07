@@ -718,7 +718,7 @@ def main():
     fig = plt.figure(figsize=(FIG_W, H))
     left = fig.add_gridspec(1, 1, left=0.03 / FIG_W, right=(0.03 + map_w) / FIG_W,
                             top=top_f, bottom=top_f - map_w / H)
-    x0, x1 = (0.03 + map_w + 0.47) / FIG_W, 0.975
+    x0, x1 = (0.03 + map_w + 0.56) / FIG_W, 0.975
     h_ax = (H - t_top - b_bot - row_gap) / 2
     blk = fig.add_gridspec(2, 5, width_ratios=[1, 0.44, 1, 0.48, 1],
                            left=x0, right=x1, top=top_f, bottom=b_bot / H,
