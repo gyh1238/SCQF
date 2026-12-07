@@ -81,9 +81,9 @@ GEO = True         # place the region on the campus rasters; see model_geo.py
 BASEMAP_DESAT = 0.0    # how far the campus is pulled toward its own luminance
 
 N_ZONE_PANELS = 2
-ZONE_PANELS = (10, 6)   # adjacent, one AP beside three; shown in (b) and (c)
-PAIR = (20, 49)         # the boundary UEs (c) follows through both zones; Z10 owns
-                        # the RB they share and Z6 does not
+ZONE_PANELS = (10, 6)   # (b): adjacent, one AP beside three
+# (c): UE 27 sits between Z10 and Z11 and contends for an RB in each
+PAIRS = {10: (27, 32), 11: (7, 27)}
 # map labels set by hand for SEED, as fractions of the map
 LABEL_AT = {}
 N_BND_PANELS = 2
@@ -589,9 +589,7 @@ def panel_boundary(ax, item, inst, reports, zcol, first):
     bad = np.array([not ((rows[:, ka] == x) & (rows[:, kb] == y)).any()
                     for x, y in combos])
 
-    # the same order in both zones, the shared RB last, so they can be compared
-    same = np.array([zone.cand[ka][x] == zone.cand[kb][y] for x, y in combos])
-    order = sorted(range(len(combos)), key=lambda i: (same[i], -i))
+    order = np.argsort(-jv)                    # largest joint bar first
     combos = [combos[i] for i in order]
     jv, pv, bad = jv[order], pv[order], bad[order]
 
@@ -770,13 +768,14 @@ def main():
     pairs = [(ri, best) for ri, rep in enumerate(reports)
              if (best := strongest_pair(rep)) is not None]
     pairs.sort(key=lambda it: -it[1][0])
-    # the zones of (b) if both have a pair to show, else the most dependent
-    at = {reports[it[0]]["zone"].idx: it for it in pairs}
-    at = {z: (at[z][0], strongest_pair(reports[at[z][0]], PAIR))
-          for z in ZONE_PANELS if z in at}
-    pairs = ([at[z] for z in ZONE_PANELS]
-             if len(at) == len(ZONE_PANELS) and all(v[1] for v in at.values())
-             else pairs[:N_BND_PANELS])
+    # the pairs chosen for SEED if they are there, else the most dependent
+    at = {reports[ri]["zone"].idx: ri for ri, _ in pairs}
+    chosen = [(at[z], strongest_pair(reports[at[z]], pr))
+              for z, pr in PAIRS.items() if z in at]
+    if len(chosen) == len(PAIRS) and all(best for _, best in chosen):
+        pairs = chosen
+    else:
+        pairs = pairs[:N_BND_PANELS]
     mark = sorted({int(reports[ri]["zone"].ue[k])
                    for ri, best in pairs for k in best[1:3]})
 
