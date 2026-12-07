@@ -61,7 +61,7 @@ from model_cost import BUDGET_DEFAULT
 PANEL_DIR = "fig/panels"
 
 G = 5
-SEED = 19          # chosen for legibility; see pick_seed and preview_seeds.py
+SEED = 176         # chosen for legibility; see pick_seed and preview_seeds.py
 BETA = 1.5
 K_ACCEPT = 200
 SHOT_BUDGET = 10_000
@@ -81,9 +81,9 @@ GEO = True         # place the region on the campus rasters; see model_geo.py
 BASEMAP_DESAT = 0.0    # how far the campus is pulled toward its own luminance
 
 N_ZONE_PANELS = 2
-ZONE_PANELS = (10, 6)   # (b): adjacent, one AP beside three
-# (c): UE 27 sits between Z10 and Z11 and contends for an RB in each
-PAIRS = {10: (27, 32), 11: (7, 27)}
+ZONE_PANELS = (3, 5)    # (b): adjacent, three APs beside two
+# (c): the same two UEs in both zones, contending for an RB in each
+PAIRS = {3: (6, 25), 5: (6, 25)}
 # map labels set by hand for SEED, as fractions of the map
 LABEL_AT = {}
 N_BND_PANELS = 2
