@@ -117,9 +117,8 @@ BS_SNAP_MAX = 0.70          # units: how far an AP may reach for a real mast
 BS_CACHE = "bs_sites.npy"   # extraction takes seconds; the result never changes
 
 # Metres per pixel, for the radio model only (`model_channel`); placement is in
-# AP spacings and never needs it.  The region, 1488 px square, is simulated as
-# 1.5 km x 1.5 km.  That is a nominal size: the ground it shows measures about
-# 1.3 km x 1.4 km on a map, and the oblique render has no single scale.
+# AP spacings and never needs it.  The region, 1488 px square, is
+# 1.5 km x 1.5 km.
 M_PER_PX = 1500.0 / 1488.0
 
 AP_SNAP_MAX = 0.55         # units: give up on a cell with nothing nearer

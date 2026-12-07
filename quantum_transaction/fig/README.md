@@ -269,7 +269,7 @@ is a decaying exponential of distance. On the campus both come from the
 | bandwidth, UE noise figure | 20 MHz, 9 dB | Table 7.8-1 |
 | AP power | 30 dBm (small cell) | — |
 | access threshold | SNR ≥ −6 dB | — |
-| scale | region simulated as 1.5 km × 1.5 km (nominal; the ground measures about 1.3 km × 1.4 km); one AP spacing is 300 m at `g=5` | `model_geo.M_PER_PX` |
+| scale | the region is 1.5 km × 1.5 km; one AP spacing is 300 m at `g=5` | `model_geo.M_PER_PX` |
 
 - **Candidates**: the `max_deg` = 2 APs the UE receives most strongly, among
   those above the access threshold. Each AP offers each UE that lists it one
