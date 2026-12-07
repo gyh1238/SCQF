@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import sys
 import tempfile
 
 os.environ.setdefault(
@@ -29,6 +30,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FixedLocator, NullFormatter, ScalarFormatter
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from eps_export import save_eps
 
 
 TAU_NS = 12.5
@@ -263,6 +267,8 @@ def draw(output_dir: Path) -> tuple[Path, Path]:
                 transparent=True)
     fig.savefig(pdf_path, bbox_inches="tight", pad_inches=0.02,
                 transparent=True)
+    save_eps(fig, pdf_path.with_suffix(".eps"), bbox_inches="tight",
+             pad_inches=0.02)
     plt.close(fig)
 
     for name, crossing in crossovers.items():

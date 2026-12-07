@@ -53,6 +53,7 @@ from matplotlib.patches import Patch
 from matplotlib.patheffects import withStroke
 
 from model_instance import make_instance, utility_scale
+from eps_export import save_eps
 from model_partition import partition_aps
 from proto_coordination import run_protocol
 from model_reference import solve_centralized
@@ -810,6 +811,8 @@ def main():
     os.makedirs("fig", exist_ok=True)
     _save(fig, "fig/fig_snapshot", formats=("pdf", "png"), dpi=400,
           bbox_inches="tight", pad_inches=0.02)      # no empty margin
+    save_eps(fig, "fig/fig_snapshot.eps", dpi=_raster_dpi(fig, floor=400),
+             bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
     print("wrote fig/fig_snapshot.pdf and .png")
 

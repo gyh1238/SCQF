@@ -34,6 +34,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import to_rgb
 
 from model_instance import make_instance, utility_scale
+from eps_export import save_eps
 from model_partition import partition_aps
 from model_cost import centralized_2q_cost, BUDGET_DEFAULT
 from proto_coordination import run_protocol
@@ -282,6 +283,7 @@ def plot(arr, skipped):
     os.makedirs("fig", exist_ok=True)
     _save(fig, "fig/fig_scaling", formats=("pdf", "png"), dpi=400,
           bbox_inches="tight", pad_inches=0.02)      # no empty margin
+    save_eps(fig, "fig/fig_scaling.eps", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
     print("wrote fig/fig_scaling.pdf and .png")
 
