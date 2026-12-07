@@ -613,6 +613,13 @@ def ablation_data():
                              use_joint=True, **kw)
             b = run_protocol(inst, part, rng=np.random.default_rng(5),
                              use_joint=False, **kw)
+            if not (a["feasible"] and b["feasible"]):
+                # the utility of an assignment that breaks a constraint, or
+                # leaves a UE out, is not comparable with the optimum
+                print(f"ablation g={g} seed={sd} left out: feasible "
+                      f"joint={a['feasible']} one-pass={b['feasible']}, utility "
+                      f"{100 * a['utility'] / opt:.2f} {100 * b['utility'] / opt:.2f}")
+                continue
             rows.append((100 * b["utility"] / opt, 100 * a["utility"] / opt))
     data = np.array(rows)
     np.savez(ABLATION_CACHE, data=data)
