@@ -146,7 +146,7 @@ SCQF/
     ├── *_data.npz            cached sweeps behind fig_scaling and the (c3) ablation
     ├── fig/                  generated figures, standalone panels, campus rasters
     │   └── complexity/       latency model of one zone-oracle pass (Fig. 9)
-    └── revision_261026/      Figs. 1-10 and Table II as the manuscript carries them
+    └── revision_261026/      Figs. 1-10 as the paper carries them
 ```
 
 | Component | Maps to paper | What it is | Simulated or measured |

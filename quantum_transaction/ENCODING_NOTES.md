@@ -6,12 +6,8 @@ were measured on `make_instance(g=5, seed=1)` unless stated otherwise.
 
 ## 1. What an assign bit holds
 
-The **index of a candidate**, not an AP or RB identifier. Eq. (state-width),
-`manuscript_260901.tex:505-522`:
+The **index of a candidate**, not an AP or RB identifier. Eq. (state-width) of the paper:
 
-> A one-hot encoding of the binary variables `z_{i,j}` would use one qubit for
-> each candidate. Instead, the proposed representation encodes the index of the
-> selected candidate using `ceil(log2 |C_i|)` qubits.
 
     Q_z = sum_{i in U_z} ceil(log2 |C_i^(z)|)
 
@@ -28,7 +24,7 @@ In the Sec. V evaluation `|C_i| <= 2`, so `l_i = 1`: **one UE = one bit**,
 `0 -> cand[i][0]`, `1 -> cand[i][1]`. `certify_sampler.py:56` asserts this.
 
 Codewords with no candidate (when `|C_i|` is not a power of two) are killed by a
-validity flag, Eq. (validity-flag) at `manuscript_260901.tex:623`; the builder
+validity flag, Eq. (validity-flag) of the paper; the builder
 collects them as `novel` in `certify_sampler.py:68-73`. At `|C_i| = 2` the set is
 empty and that path is inert.
 
@@ -39,10 +35,8 @@ controls on 1, so selecting value 0 means conjugating by X.
 
 One zone = one circuit = one oracle `O_z`. APs are what gets *grouped into* a
 zone, which is exactly what `model_partition.py` does under a two-qubit budget.
-`manuscript_260901.tex:402`:
+Each zone contains a subset of APs and the UEs with candidates in that zone.
 
-> Each zone contains a subset of APs and the UEs with assignment candidates in
-> that zone.
 
 The number of APs in a zone does not change the code width. It changes only the
 number of `W_a` flags -- one per owned AP (`certify_sampler.py:57-58`). Measured
@@ -62,7 +56,7 @@ gates, not qubits -- which is why the partition budget is a two-qubit gate count
 and not a qubit count.
 
 What crosses a zone boundary is **classical**: boundary code indices plus a
-32-bit `J_z` (`manuscript_260901.tex:927`). This is independent QPUs plus
+32-bit `J_z`. This is independent QPUs plus
 classical coordination, not entanglement distribution. The paper does not claim
 one physical QPU per zone; a zone is a circuit-decomposition unit.
 
@@ -91,11 +85,9 @@ codewords, and a statevector-certifiable circuit.
 
 ## 4. The RB is not searched in Sec. V
 
-A candidate is already the pair `(a, r)`, so one bit fixes both.
-`manuscript_260901.tex:858`:
+A candidate is already the pair `(a, r)`, so one bit fixes both: AP `a` is loaded by the demand `d_i` against `W_a`, and
+RB `r` by one unit against `W_r`.
 
-> A candidate `j=(a,r) in C_i` consumes two capacities at once ... AP `a` is
-> loaded by the demand `d_i` against `W_a`, and RB `r` by one unit against `W_r`.
 
 Which RB an AP offers is decided at instance-build time by the round robin above,
 so **the RB-within-AP choice is not a search variable in the scaling and snapshot
@@ -117,7 +109,7 @@ RB choices go into the *same* register, multiplicatively: `|C_i| = k*m` for `k`
 APs and `m` RBs offered per AP, so `l_i = ceil(log2(k*m))`. Today `m = 1`, `k = 2`.
 
 Qubits grow logarithmically; gates grow linearly, and the gates are what binds.
-Eq. (zone_one_pass_cost), `manuscript_260901.tex:901`:
+Eq. (zone_one_pass_cost) of the paper:
 
     T_z, G_z = O( D_z (l_max,z + Q_z^cnt) + |M_z| Q_z^cnt ),   D_z = sum_i |C_i|
 
