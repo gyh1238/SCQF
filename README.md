@@ -16,43 +16,50 @@ network-wide assignment.*
 > Submitted to *IEEE Transactions on Network Science and Engineering*.
 
 <div align="center">
-<img src="figures/fig3.png" width="85%" alt="Quantum assignment structure">
+<img src="figures/overview.png" width="62%" alt="Campus network split into zones">
 
-***Fig. 3.** Quantum assignment structure: preparation, utility rotation, feasibility oracle,
-amplitude amplification and measurement.*
+*A campus network of 25 access points and 50 users, split into 13 zones that are each small enough for
+one quantum circuit. Most users belong to a single zone; the users drawn as rings can be served by
+access points in two zones, and they are the only part of the problem the zones have to agree on.*
 </div>
 
-This repository holds the code behind the paper: the zone-local quantum circuits and their exact
-validation, runs on physical quantum processors (IBM Quantum and IonQ), the distributed coordination
-protocol, and the digital twin and region-scale experiments that produce the evaluation figures.
-Every figure of the paper is in [`figures/`](figures) and reproduced below.
+This repository holds the code behind the paper: the quantum circuits that solve one zone, their
+validation in simulation and on quantum processors from IBM and IonQ, the coordination that joins the
+zones, and the campus and large-network experiments. Every figure of the paper is in
+[`figures/`](figures) and reproduced below.
 
 ---
 
 ## 1. Overview
 
-User association, radio resource allocation, scheduling, offloading and slicing differ in their
-objectives and constraints, but they share one structure: network nodes are matched to resources
-under capacity limits. Penalty-based quantum formulations change the objective and do not guarantee
-feasibility, and oracles that enumerate configurations grow with the number of configurations. No
-single circuit fits a whole network on present hardware.
+Many network management tasks, such as connecting users to access points, giving them radio
+resources, scheduling or placing services, have the same shape: each user picks one of a few
+candidates, every pick earns some benefit, and each candidate can serve only so much. The goal is
+the set of picks with the largest total benefit that breaks no capacity limit.
 
-**SCQF** treats every such task as one assignment model and solves it zone by zone:
+Quantum search can look at all combinations of picks at once, but existing quantum methods either
+fold the limits into the objective as penalties, which no longer guarantees a valid answer, or list
+whole configurations, which grows too fast. And no single circuit for a whole network fits on present
+hardware.
 
-1. **A unified quantum computation structure.** Index encoding puts every candidate combination of a
-   zone in superposition. Controlled rotations load real-valued utilities as amplitudes, with no
-   objective register and no discretization. A QFT-based oracle accumulates resource use, compares
-   it with each capacity and marks the feasible states. Amplitude amplification raises the
-   acceptance probability and leaves the accepted distribution unchanged, so each accepted sample is
-   a feasible assignment drawn with probability $\propto \exp[\lambda J_z]$.
-2. **Distributed coordination.** The network is partitioned into zones that each fit a two-qubit gate
-   budget. Zones sample independently. Classical coordination fixes the shared boundary UEs one at a
-   time, most confident first, re-conditions the remaining samples after each decision, and
-   re-samples a zone only when its effective sample size runs low. Each zone then keeps its best
-   consistent sample, which yields a network-wide assignment that satisfies the original constraints.
-3. **Validation across three levels.** Exact statevector simulation, noisy simulation and runs on
-   physical quantum processors check the circuit. A map-based digital twin and region-scale sweeps up
-   to 162 UEs evaluate the coordination.
+**SCQF** answers both problems:
+
+1. **One circuit design for many tasks.** A user's pick is stored as a short index, so a few qubits
+   hold all of a user's candidates. The benefit of each pick is written into the amplitudes by
+   rotations, without rounding it to a fixed number of levels. A checking circuit adds up how much
+   each candidate is loaded, compares the total with its capacity and marks only the combinations
+   that respect every limit. Amplitude amplification makes valid combinations more likely to be
+   measured without changing how they are weighted against each other, so every accepted measurement
+   is a valid assignment, and better assignments come up more often.
+2. **Zones and coordination.** The network is split into zones, each small enough for one circuit.
+   Zones are solved independently and report the assignments they measured. Users that two zones
+   share are then settled one at a time, starting with the one the zones agree on most. After each
+   decision the zones drop the measurements that disagree with it, and a zone is run again only if
+   too few measurements remain. Finally each zone keeps its best remaining assignment, and together
+   they form one valid assignment for the whole network.
+3. **Tested at three levels.** Exact simulation and noisy simulation check the circuit, and so do
+   runs on IBM and IonQ quantum processors. A campus model built from real map data, and networks of
+   up to 162 users, test the coordination.
 
 ---
 
@@ -64,10 +71,11 @@ single circuit fits a whole network on present hardware.
 ***Fig. 1.** Assignment structures for wireless network management.*
 </div>
 
-Assigning item $i$ to candidate $j$ contributes utility $u_{i,j}$ and consumes $c_{i,j}$ units of the
-capacity $W_j$. In inter-cell association the items are UEs and the candidates are APs, with
-$c_{i,j}=d_i$. In intra-cell allocation the candidates are RBs, with $c_{i,j}=1$. The joint problem
-uses candidates $j=(a,r)$ that load AP $a$ and RB $r$ at once.
+Two tasks serve as examples throughout. In **user association** a user picks an access point, and
+each access point can carry a limited total demand. In **resource allocation** a user picks a radio
+resource block of its access point, and each block can be used only a limited number of times. The
+campus experiments combine both: a candidate is an access point together with one of its resource
+blocks.
 
 <div align="center">
 <img src="figures/fig2.png" width="80%" alt="Quantum search representation of candidate assignments">
@@ -78,17 +86,21 @@ evaluation and measurement probabilities.*
 
 ---
 
-## 3. Quantum assignment algorithm
+## 3. The zone circuit
 
-The zone circuit follows the structure of Fig. 3 at the top of this page.
+<div align="center">
+<img src="figures/fig3.png" width="85%" alt="Quantum assignment structure">
 
-| Stage | What it does | Figure | Code |
+***Fig. 3.** Quantum assignment structure.*
+</div>
+
+| Step | What it does | Figure | Code |
 |---|---|---|---|
-| Preparation $\mathcal P_z$ | $H^{\otimes Q_z}$ over candidate indices, $\lceil\log_2\lvert C_i\rvert\rceil$ qubits per UE | Fig. 4 | `scqf/circuit/` |
-| Utility rotation $\Theta_z$ | $R_y(\theta_{i,j})$ with $\theta_{i,j}=2\arccos\sqrt{g_{i,j}}$ and $g_{i,j}=e^{-\lambda(u_i^{\max}-u_{i,j})}$ | Fig. 5 | `scqf/circuit/` |
-| Oracle $\mathcal O_z$ | QFT adder accumulates load, subtracts $W+1$, the sign bit flags feasibility, and a superflag combines the validity, AP and RB flags | Fig. 6 | `scqf/circuit/` |
-| Amplification $\mathcal G_z$ | $\mathcal D_z\mathcal O_z$ applied $k$ times, with acceptance $P_z(k)=\sin^2[(2k+1)\arcsin\sqrt{\mu_z}]$ | Fig. 7 | `scqf/circuit/` |
-| Acceptance test | keep a shot only if every utility qubit reads 0 and the decoded assignment is feasible | Fig. 7 | `experiments/validation/noise.py` |
+| Preparation | puts every combination of candidate indices in superposition, a few qubits per user | Fig. 4 | `scqf/circuit/` |
+| Utility rotation | rotates one extra qubit per user so that better picks keep more amplitude | Fig. 5 | `scqf/circuit/` |
+| Feasibility check | adds up the load on each candidate, compares it with the capacity and marks combinations that respect every limit | Fig. 6 | `scqf/circuit/` |
+| Amplification | raises the probability of measuring a valid combination, keeping their relative weights | Fig. 7 | `scqf/circuit/` |
+| Acceptance | keeps a measurement only if it decodes to a valid assignment and the utility qubits agree | Fig. 7 | `experiments/validation/noise.py` |
 
 <table>
 <tr>
@@ -101,25 +113,24 @@ The zone circuit follows the structure of Fig. 3 at the top of this page.
 </tr>
 </table>
 
-Two circuits are provided. `scqf/circuit/inter.py` selects the AP, with one bit per UE and a QFT rate
-accumulator. `scqf/circuit/intra.py` selects the RB, with two bits per node, a QFT occupancy counter
-and validity flags.
+Two circuits are provided. `scqf/circuit/inter.py` picks the access point for each user, and
+`scqf/circuit/intra.py` picks the resource block.
 
-### Coordination of zone outputs
+### Joining the zones
 
-Each zone $z$ returns $K_z$ accepted samples, and coordination operates on the boundary UEs alone
-(`scqf/coordination/`):
+`scqf/coordination/` turns the measurements of all zones into one assignment:
 
-- **Reweighting.** A zone samples at the largest $\lambda_z\le\lambda$ that keeps the expected
-  executions $K_z/P_z(k)$ within $10^4$. Importance weights $\propto e^{(\lambda-\lambda_z)J_z}$
-  restore the common $\lambda$.
-- **Beliefs.** Each boundary UE has a marginal $\hat p_{z,i}(j)$ in each of its zones, with smoothing
-  $\alpha$, and a belief $b_{i,j}\propto\prod_{z\ni i}\hat p_{z,i}(j)$.
-- **Sequential conditioning.** The most confident unresolved UE is fixed to the best candidate that
-  has support in every zone containing it. Disagreeing samples are removed, and the beliefs of the
-  remaining UEs are recomputed.
-- **Selective resampling.** A zone is re-executed, with earlier decisions fixed, only when its
-  effective sample size $(\sum w)^2/\sum w^2$ falls below $K_{\min}$.
+- **Sample budget.** Strong preference for good assignments makes valid ones rarer, so a zone that
+  would need too many circuit runs is sampled with a milder preference and its measurements are
+  reweighted afterwards. This caps the runs per zone at 10,000.
+- **Agreement.** For each shared user, every zone it belongs to estimates how often each candidate
+  appears in its measurements, and the estimates are multiplied.
+- **One user at a time.** The shared user with the clearest preference is fixed first, to a candidate
+  that every one of its zones has measured. Measurements that disagree are dropped, and the
+  preferences of the remaining shared users are recomputed. This keeps dependencies inside a zone,
+  for example two users that cannot both take the same resource block.
+- **Rerun when needed.** A zone is run again, with the decisions so far fixed, only when too few
+  useful measurements remain.
 
 ---
 
@@ -128,39 +139,39 @@ Each zone $z$ returns $K_z$ accepted samples, and coordination operates on the b
 ```
 SCQF/
 ├── scqf/                     the method
-│   ├── network/              instance generator, campus geography, 3GPP UMi channel,
-│   │                         zone partitioning, two-qubit gate cost, centralized optimum
-│   ├── circuit/              inter-cell and intra-cell zone circuits
-│   └── coordination/         zone-local sampler and distributed coordination
+│   ├── network/              network generator, campus map, radio channel model,
+│   │                         zone splitting, circuit cost, exact classical optimum
+│   ├── circuit/              the two zone circuits
+│   └── coordination/         zone sampler and coordination
 ├── experiments/
-│   ├── validation/           exact statevector checks and calibrated noise models
-│   ├── hardware/             IBM Quantum, IonQ and Amazon Braket runs
-│   │   └── runs/             one JSON per job: job ID, circuit, raw counts, metrics
-│   └── evaluation/           Figs. 8-10 and the numbers quoted in the evaluation
-│       └── cache/            cached sweeps behind Fig. 8(c3) and Fig. 10
-├── data/                     campus basemap, placement masks, base-station sites
-└── figures/                  Figs. 1-10 (PNG; Figs. 8-10 also PDF and EPS)
+│   ├── validation/           exact and noisy simulation of the circuits
+│   ├── hardware/             runs on IBM Quantum, IonQ and Amazon Braket
+│   │   └── runs/             one record per job: job ID, circuit, raw counts, scores
+│   └── evaluation/           Figs. 8-10, the overview map and the numbers quoted in the paper
+│       └── cache/            stored results of the longer sweeps
+├── data/                     campus map, placement masks, base-station sites
+└── figures/                  Figs. 1-10 and the overview map
 ```
 
 | Component | Paper | What it is | Simulated or measured |
 |---|---|---|---|
-| `scqf/circuit`, `experiments/validation/rotation.py`, `sampler.py` | §IV, §V-B | The circuits and their exact checks against $\exp[\lambda J_z]$ | Exact statevector |
-| `experiments/validation/noise.py` | §V-B | The same circuits under calibrated device noise | Simulated |
+| `scqf/circuit`, `experiments/validation/rotation.py`, `sampler.py` | §IV, §V-B | The circuits, and exact checks that they weight valid assignments as intended | Exact simulation |
+| `experiments/validation/noise.py` | §V-B | The same circuits with the noise of a real IBM device | Simulated |
 | `experiments/hardware/` | §V-B, Table II | Runs on ibm_boston, ibm_kingston, IonQ Forte-1 and Forte Enterprise | **Measured** |
-| `scqf/coordination`, `experiments/evaluation/snapshot.py` | §V-A, §V-C, Fig. 8 | Campus digital twin and boundary coordination | Simulated |
-| `experiments/evaluation/latency.py` | §V-D, Fig. 9 | Modeled logical latency against a classical $\rho N_z^3$ reference | Closed-form model |
-| `experiments/evaluation/scaling.py`, `budget.py` | §V-E, Fig. 10 | Region-scale sweep at fixed density | Simulated |
+| `scqf/coordination`, `experiments/evaluation/snapshot.py` | §V-A, §V-C, Fig. 8 | Campus model and coordination | Simulated |
+| `experiments/evaluation/latency.py` | §V-D, Fig. 9 | Estimated circuit time against a classical solver | Model |
+| `experiments/evaluation/scaling.py`, `budget.py` | §V-E, Fig. 10 | Networks of growing size | Simulated |
 
-A zone of the campus instance is too large to simulate or run on present hardware.
-`experiments/validation/sampler.py` shows that the classical sampler in `scqf/coordination/zone.py`
-reproduces the accepted branch of the circuit exactly, and the network-scale experiments draw from
-that sampler. The expected number of quantum executions is still counted as $K_z/P_z(k)$.
+A campus zone is too large to simulate as a circuit or to run on present hardware.
+`experiments/validation/sampler.py` shows that a classical sampler in `scqf/coordination/zone.py`
+produces exactly the same accepted assignments as the circuit, so the network experiments use that
+sampler and still count how many circuit runs a real device would need.
 
 ---
 
 ## 5. Evaluation
 
-### 5.1 Campus digital twin and coordination (Fig. 8)
+### 5.1 Campus model and coordination (Fig. 8)
 
 <div align="center">
 <img src="figures/fig8.png" width="95%" alt="Fig. 8">
@@ -170,36 +181,38 @@ deployment and zone partitioning, (b) zone-local assignment distributions, (c) r
 and the effect of sequential conditioning, and (d) boundary assignment and selective resampling.*
 </div>
 
-The twin covers a 1.5 km × 1.5 km area around Korea University, with APs on public base-station
-sites and coverage from the UMi Street Canyon model of 3GPP TR 38.901. Twenty-five APs and 50 UEs
-form 13 zones under a budget of 2,000 two-qubit gates per zone oracle, with 16 boundary UEs.
+The campus model covers a 1.5 km × 1.5 km area around Korea University. Access points stand on
+public base-station sites, and coverage follows the street-canyon path-loss model of 3GPP TR 38.901.
+Each zone circuit is limited to 2,000 two-qubit gates, which splits the 25 access points and
+50 users into 13 zones, with 16 users shared between zones.
 
-- **(b)** Zones Z3 (3 APs, 7 UEs, 72 feasible assignments) and Z5 (2 APs, 7 UEs, 48 feasible
-  assignments) are sampled with $K_z=200$. Their TVD to the theoretical distribution is **0.216** and
-  **0.143**.
-- **(c)** UEs 6 and 25 can each use RB72 in Z3, but not together. The product of their marginals
-  puts 0.17 on that infeasible pair, while the joint samples contain none. Sequential conditioning
-  keeps this dependency and raises utility by **1.2 pp** on average over a one-pass baseline.
-- **(d)** Boundary UEs are fixed in decreasing order of confidence, with two re-sampling events.
+- **(b)** With 200 accepted measurements per zone, the measured distributions of two zones follow the
+  intended ones, with total variation distances of 0.216 and 0.143.
+- **(c)** Users 6 and 25 can each take resource block 72, but not both. Treating the users
+  independently puts 17% on that impossible combination, while the zone's measurements contain none.
+  Settling shared users one at a time keeps such dependencies and raises total benefit by 1.2
+  percentage points on average over settling them all at once.
+- **(d)** Shared users are settled in order of how clear their preference is, and two zones need a
+  rerun.
 
 ### 5.2 Quantum processors (Table II)
 
-| Circuit | Acceptance $k=0$ / $k=1$ | TVD $k=0$ / $k=1$ | $P(\mathrm{opt})$ $k=0$ / $k=1$ |
+| Circuit | Accepted fraction, without / with amplification | Distance to intended distribution | Probability of the best assignment |
 |---|---|---|---|
-| 3 UEs, IBM | 0.298 / **0.337** | 0.038 / 0.106 | 0.425 / 0.373 |
-| 4 UEs $(1,2,1,2)$, IBM | 0.138 / 0.125 | 0.049 / 0.159 | 0.436 / 0.299 |
-| 4 UEs $(7,11,5,13)$, IBM | 0.139 / 0.036 | 0.028 / 0.248 | 0.431 / 0.222 |
-| 4 UEs, unit, IBM | 0.107 / 0.050 | 0.015 / 0.302 | 0.630 / 0.331 |
-| 4 UEs $(1,2,1,2)$, IonQ | 0.122 / 0.099 | 0.123 / 0.257 | 0.443 / 0.240 |
+| 3 users, IBM | 0.298 / **0.337** | 0.038 / 0.106 | 0.425 / 0.373 |
+| 4 users, demands (1,2,1,2), IBM | 0.138 / 0.125 | 0.049 / 0.159 | 0.436 / 0.299 |
+| 4 users, demands (7,11,5,13), IBM | 0.139 / 0.036 | 0.028 / 0.248 | 0.431 / 0.222 |
+| 4 users, unit demands, IBM | 0.107 / 0.050 | 0.015 / 0.302 | 0.630 / 0.331 |
+| 4 users, demands (1,2,1,2), IonQ | 0.122 / 0.099 | 0.123 / 0.257 | 0.443 / 0.240 |
 
-Without amplification, both platforms reproduce the noise-free distribution: optimality is 43.6% on
-IBM and 44.3% on IonQ, against 44.4% noise-free. One amplification round raises acceptance only for
-the smallest circuit (364 routed two-qubit gates). Even at 1,868 routed gates, every measured
-distribution stays closer to the theory than the fully depolarized reference: optimality 0.222
-against 0.167. The acceptance test discards every infeasible outcome, so hardware errors cost
-efficiency and accuracy but never feasibility.
+Without amplification both platforms match the noise-free circuit: the best assignment is measured
+43.6% of the time on IBM and 44.3% on IonQ, against 44.4% without noise. Amplification adds gates,
+and on present hardware it pays off only for the smallest circuit. Even the largest circuit, with
+1,868 two-qubit gates after routing, still favours good assignments over random valid ones (0.222
+against 0.167). Invalid measurements are always discarded, so hardware noise costs efficiency and
+accuracy but never produces an invalid assignment.
 
-### 5.3 Circuit cost and latency (Fig. 9)
+### 5.3 Circuit time (Fig. 9)
 
 <div align="center">
 <img src="figures/fig9.png" width="55%" alt="Fig. 9">
@@ -207,12 +220,12 @@ efficiency and accuracy but never feasibility.
 ***Fig. 9.** Modeled latency of one zone-oracle pass against zone size.*
 </div>
 
-Depth and two-qubit count scale as $O(D_z(l_{\max,z}+Q_z^{\mathrm{cnt}})+\lvert\mathcal M_z\rvert Q_z^{\mathrm{cnt}})$,
-which is linear in the number of UEs for bounded candidate degree and counter width. At 12.5 ns per
-logical layer, the oracle crosses a classical $0.398N_z^3$ ns reference at $N_z=31.1$ (serial) and
-$17.8$ (parallel, $R_{\mathrm{cnt}}=4$), against 36.6 for GAS and 42.2 for QTG.
+The circuit grows linearly with the number of users in a zone, because it handles one candidate at a
+time instead of whole configurations. Assuming 12.5 ns per error-corrected layer, one pass becomes
+faster than a classical solver at 31 users per zone, or 18 with four parallel counters, against 37
+and 42 for two earlier quantum designs (GAS and QTG).
 
-### 5.4 Region scale (Fig. 10)
+### 5.4 Larger networks (Fig. 10)
 
 <div align="center">
 <img src="figures/fig10.png" width="45%" alt="Fig. 10">
@@ -221,16 +234,16 @@ $17.8$ (parallel, $R_{\mathrm{cnt}}=4$), against 36.6 for GAS and 42.2 for QTG.
 region size.*
 </div>
 
-The sweep covers seven region sizes at fixed density and 40 instances, from 18 to 162 UEs:
+Seven network sizes, 40 networks in all, from 18 to 162 users:
 
-- **Circuit size stays bounded.** The whole-region circuit grows 16-fold, while the largest zone
-  stays within the 2,000-gate budget (38-43 qubits per zone, against 828 for the whole region).
-- **Traffic per zone stays flat.** Aggregate traffic grows with the number of zones, while traffic
-  per zone changes by a factor of 1.06. Every instance completes on the first coordination attempt.
-- **Quality holds.** Mean utility stays close to **99% of $J^\star$** over a ninefold growth in UEs,
-  and every assignment satisfies the original constraints.
-- **Execution budget is capped.** Capping executions per zone at $10^4$, down from $2.84\times10^7$,
-  costs at most 0.74% utility.
+- **Circuits stay small.** A single circuit for the whole network grows 16-fold, while the largest
+  zone circuit stays within 2,000 two-qubit gates and 38 to 43 qubits.
+- **Traffic per zone stays flat.** Total coordination traffic grows with the number of zones, while
+  each zone sends about the same amount. Every network is settled on the first attempt.
+- **Quality holds.** The total benefit stays near 99% of the exact optimum as the network grows
+  ninefold, and every assignment respects all limits.
+- **Circuit runs are capped.** Limiting each zone to 10,000 runs, down from up to 28 million, costs at
+  most 0.74% of the total benefit.
 
 ---
 
@@ -241,14 +254,15 @@ All commands run from the repository root.
 ```bash
 pip install -r requirements.txt
 
-python -m experiments.validation.rotation      # utility rotation against exp[lambda J]
+python -m experiments.validation.rotation      # utility rotation, exact simulation
 python -m experiments.validation.sampler       # classical sampler against the circuit
-python -m experiments.validation.noise         # circuits under the FakeSherbrooke noise model
+python -m experiments.validation.noise         # circuits with IBM device noise
+python -m experiments.evaluation.overview      # overview map
 python -m experiments.evaluation.snapshot      # Fig. 8
 python -m experiments.evaluation.latency       # Fig. 9
 python -m experiments.evaluation.scaling       # Fig. 10 (--recollect reruns the sweep)
-python -m experiments.evaluation.budget        # execution budget against utility
-python -m experiments.evaluation.numbers       # numbers quoted in Sec. V
+python -m experiments.evaluation.budget        # cost of capping circuit runs
+python -m experiments.evaluation.numbers       # numbers quoted in the paper
 ```
 
 Figures are written to `figures/`. Delete a file in `experiments/evaluation/cache/` to recompute it.
@@ -264,32 +278,16 @@ python -m experiments.hardware.ionq --noise-model forte-enterprise-1 --shots 200
 python -m experiments.hardware.braket --dry-run --shots 500 --only inter --demands 1,2,1,2 --cap 4 --k 0
 ```
 
-IonQ and Braket QPU submissions require `--confirm-qpu`. Every finished job is saved to
-`experiments/hardware/runs/` and scored with the same function as the simulations.
+`--k` is the number of amplification rounds. IonQ and Braket submissions to a real processor require
+`--confirm-qpu`. Every finished job is saved to `experiments/hardware/runs/` and scored the same way
+as the simulations.
 
 > Credentials are not included. IBM Quantum uses a saved `QiskitRuntimeService` account, IonQ the
 > `IONQ_API_KEY` environment variable, and Amazon Braket the standard AWS credential chain.
 
 ---
 
-## 7. Glossary
-
-| Term | Meaning |
-|---|---|
-| **UE / AP / RB** | User equipment / access point / resource block |
-| **Zone** | Group of APs whose oracle fits the two-qubit gate budget; the unit of quantum execution |
-| **Boundary UE** | UE with candidates in more than one zone |
-| **$\lambda$, $\lambda_z$** | Common inverse temperature ($1.5/\bar u$), and the per-zone value used for sampling |
-| **$K_z$, $K_{\min}$** | Accepted samples per zone (200), and the effective-sample-size threshold for resampling (25) |
-| **$\mu_z$, $P_z(k)$** | Acceptance probability without amplification, and after $k$ rounds |
-| **Superflag** | Qubit that is 1 only if the validity, AP-capacity and RB-capacity flags all hold |
-| **TVD** | Total variation distance between sampled and theoretical distributions |
-| **$J^\star$** | Centralized optimum from a MILP solved with HiGHS |
-| **GAS / QTG** | Grover adaptive search / quantum tree generator |
-
----
-
-## 8. Citation
+## 7. Citation
 
 ```bibtex
 @article{jang2026scqf,

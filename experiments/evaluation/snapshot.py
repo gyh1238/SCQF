@@ -95,7 +95,7 @@ def _tag(ax, letter):
     ax.title.set_text(f"({letter}) {ax.title.get_text()}")
 
 
-def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark=()):
+def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark=(), plain=False):
     span = float(hi[0] - lo[0])
     ax.apply_aspect()
     fig = ax.figure
@@ -142,7 +142,7 @@ def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark=()):
     for r in active:
         zone = r["zone"]
         st = part.stats[zone.idx]
-        text = f"Z{zone.idx}\n{st['n2q']}"
+        text = f"Zone {zone.idx}" if plain else f"Z{zone.idx}\n{st['n2q']}"
         t = ax.text(0, 0, text, fontsize=FS_MAP_ZONE, linespacing=0.9)
         ext = t.get_window_extent(renderer)
         t.remove()
@@ -184,7 +184,7 @@ def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark=()):
                               lw=1.3, alpha=0.9))
 
 
-def panel_map(ax, inst, part, active, zcol, desat=None, mark=()):
+def panel_map(ax, inst, part, active, zcol, desat=None, mark=(), plain=False):
     if inst.geo is not None:
         lo = inst.geo.lo
         hi = inst.geo.lo + inst.geo.side
@@ -263,24 +263,41 @@ def panel_map(ax, inst, part, active, zcol, desat=None, mark=()):
                        edgecolor="white" if on_map else "none",
                        linewidth=0.5, zorder=3)
 
-    ax.set_title(f"{BUDGET_DEFAULT} two-qubit budget: "
-                 f"{inst.n_ap} APs, {inst.n_ue} UEs\n"
-                 f"$\\rightarrow$ {len(active)} zones, "
-                 f"$|\\mathcal{{B}}|$={len(part.boundary)} boundary UEs "
-                 f"({100*part.boundary_density:.0f}%)", fontsize=FS_TITLE, pad=4)
+    if not plain:
+        ax.set_title(f"{BUDGET_DEFAULT} two-qubit budget: "
+                     f"{inst.n_ap} APs, {inst.n_ue} UEs\n"
+                     f"$\\rightarrow$ {len(active)} zones, "
+                     f"$|\\mathcal{{B}}|$={len(part.boundary)} boundary UEs "
+                     f"({100*part.boundary_density:.0f}%)", fontsize=FS_TITLE, pad=4)
     ax.set_xticks([]); ax.set_yticks([])
     ax.set_aspect("equal")
     ax.set_xlim(lo[0], hi[0])
     ax.set_ylim(lo[1], hi[1])
-    _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark)
+    _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark, plain)
+    names = (("access point (colour = zone)", "link to a candidate access point",
+              "user shared by two zones", "user inside one zone") if plain else
+             ("AP (colour = zone)", "UE-to-candidate-AP link", "boundary UE",
+              "interior UE"))
+    if plain:
+        ax.legend(handles=[
+            Patch(facecolor="#bbbbbb", edgecolor="black", label=names[0]),
+            plt.Line2D([], [], color=_tint("#c1440e", 0.55), lw=0.9, label=names[1]),
+            plt.Line2D([], [], marker="o", ls="", mfc="white", mec="#c1440e",
+                       mew=1.1, ms=5, label=names[2]),
+            plt.Line2D([], [], marker="o", ls="", color="#999999", ms=3.5,
+                       label=names[3])],
+            loc="upper center", bbox_to_anchor=(0.5, -0.01), fontsize=FS_MAP_KEY,
+            ncol=2, frameon=False, handletextpad=0.4, columnspacing=1.2,
+            labelspacing=0.3, handlelength=1.6)
+        return
     ax.legend(handles=[
-        Patch(facecolor="#bbbbbb", edgecolor="black", label="AP (colour = zone)"),
+        Patch(facecolor="#bbbbbb", edgecolor="black", label=names[0]),
         plt.Line2D([], [], color=_tint("#c1440e", 0.55), lw=0.9,
-                   label="UE-to-candidate-AP link"),
+                   label=names[1]),
         plt.Line2D([], [], marker="o", ls="", mfc="white", mec="#c1440e",
-                   mew=1.1, ms=5, label="boundary UE"),
+                   mew=1.1, ms=5, label=names[2]),
         plt.Line2D([], [], marker="o", ls="", color="#999999", ms=3.5,
-                   label="interior UE")],
+                   label=names[3])],
         loc="upper left", bbox_to_anchor=(-0.01, -0.005), fontsize=FS_MAP_KEY,
         ncol=2, frameon=False, handletextpad=0.4, columnspacing=0.8,
         borderpad=0.2, labelspacing=0.25, handlelength=1.6,
