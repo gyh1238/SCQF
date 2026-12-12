@@ -4,20 +4,22 @@
 
 ### Scaling Network Management through Reusable Quantum Computation and Distributed Coordination
 
-*One **quantum circuit structure** for heterogeneous assignment tasks, which checks the original
-constraints directly and loads real-valued utilities without discretization. **Distributed
-coordination** combines zone-sized circuits into one network-wide assignment that satisfies
-every constraint and reaches **about 99% of the centralized optimum** for networks with more than a
-hundred nodes.*
+*A **reusable quantum circuit structure** for heterogeneous network assignment tasks, which checks the
+original constraints directly and loads real-valued utilities without discretization, combined with
+**distributed coordination** that reconciles zone-level quantum outputs into a consistent
+network-wide assignment.*
 
 </div>
 
 > **Paper.** Yong Hun Jang, Hong Ki Kim, and Sang Hyun Lee,
 > *"Scaling Network Management through Reusable Quantum Computation and Distributed Coordination."*
-> Submitted.
+> Submitted to *IEEE Transactions on Network Science and Engineering*.
 
 <div align="center">
-<img src="figures/fig8.png" width="95%" alt="Zone partitioning and distributed coordination in the campus digital twin">
+<img src="figures/fig3.png" width="85%" alt="Quantum assignment structure">
+
+***Fig. 3.** Quantum assignment structure: preparation, utility rotation, feasibility oracle,
+amplitude amplification and measurement.*
 </div>
 
 This repository holds the code behind the paper: the zone-local quantum circuits and their exact
@@ -78,11 +80,7 @@ evaluation and measurement probabilities.*
 
 ## 3. Quantum assignment algorithm
 
-<div align="center">
-<img src="figures/fig3.png" width="85%" alt="Quantum assignment structure">
-
-***Fig. 3.** Quantum assignment structure.*
-</div>
+The zone circuit follows the structure of Fig. 3 at the top of this page.
 
 | Stage | What it does | Figure | Code |
 |---|---|---|---|
@@ -299,6 +297,6 @@ IonQ and Braket QPU submissions require `--confirm-qpu`. Every finished job is s
             and Distributed Coordination},
   author = {Jang, Yong Hun and Kim, Hong Ki and Lee, Sang Hyun},
   year   = {2026},
-  note   = {Submitted}
+  note   = {Submitted to IEEE Transactions on Network Science and Engineering}
 }
 ```
