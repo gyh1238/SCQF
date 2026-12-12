@@ -1,51 +1,12 @@
 import numpy as np
 from math import ceil, log2
-from itertools import product
 
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
 from qiskit.circuit.library import IntegerComparator
 
-INVALID_CODE = 3
+from scqf.circuit.qft import controlled_add, controlled_sub
 
 BETA = 1.5
-
-
-def qft_on(circ, qubits):
-    n = len(qubits)
-    for j in range(n):
-        circ.h(qubits[j])
-        for k in range(j + 1, n):
-            circ.cp(np.pi / (2 ** (k - j)), qubits[k], qubits[j])
-    for j in range(n // 2):
-        circ.swap(qubits[j], qubits[n - 1 - j])
-
-
-def iqft_on(circ, qubits):
-    n = len(qubits)
-    for j in range(n // 2):
-        circ.swap(qubits[j], qubits[n - 1 - j])
-    for j in reversed(range(n)):
-        for k in reversed(range(j + 1, n)):
-            circ.cp(-np.pi / (2 ** (k - j)), qubits[k], qubits[j])
-        circ.h(qubits[j])
-
-
-def controlled_add(circ, ctrl, qubits, a):
-    if a == 0:
-        return
-    qft_on(circ, qubits)
-    for j, qj in enumerate(qubits):
-        circ.cp(+2 * np.pi * a / (2 ** (j + 1)), ctrl, qj)
-    iqft_on(circ, qubits)
-
-
-def controlled_sub(circ, ctrl, qubits, a):
-    if a == 0:
-        return
-    qft_on(circ, qubits)
-    for j, qj in enumerate(qubits):
-        circ.cp(-2 * np.pi * a / (2 ** (j + 1)), ctrl, qj)
-    iqft_on(circ, qubits)
 
 
 def _pair(assign, i):
@@ -63,7 +24,7 @@ def utility_scale(throughput):
     return float(np.mean(np.max(np.asarray(throughput, dtype=float), axis=1)))
 
 
-def oracle_objective_phase(qc, assign, cost, match_anc, throughput, lam, sign=+1):
+def utility_rotation(qc, assign, cost, match_anc, throughput, lam, sign=+1):
     N, M = throughput.shape
     node_iter = range(N) if sign > 0 else reversed(range(N))
     for i in node_iter:
@@ -144,12 +105,12 @@ def build_sampler(throughput, W=None, k=1, beta=BETA, lam=None, measure=True):
 
     def prep(inverse=False):
         if inverse:
-            oracle_objective_phase(qc, assign, cost, match_anc[0], throughput,
+            utility_rotation(qc, assign, cost, match_anc[0], throughput,
                                    lam, sign=-1)
             qc.h(assign)
         else:
             qc.h(assign)
-            oracle_objective_phase(qc, assign, cost, match_anc[0], throughput,
+            utility_rotation(qc, assign, cost, match_anc[0], throughput,
                                    lam, sign=+1)
 
     def mark():
@@ -182,21 +143,3 @@ def build_sampler(throughput, W=None, k=1, beta=BETA, lam=None, measure=True):
     meta = dict(n_assign=n_state, n_cost=N, lam=float(lam), k=int(k),
                 N=N, M=M, W=list(W))
     return qc, meta
-
-
-def is_feasible(codes, M, W):
-    if any(c == INVALID_CODE for c in codes):
-        return False
-    occ = [codes.count(r) for r in range(M)]
-    return all(occ[r] <= W[r] for r in range(M))
-
-
-def enumerate_feasible(throughput, W):
-    N, M = throughput.shape
-    out = []
-    for codes in product(range(4), repeat=N):
-        if is_feasible(codes, M, W):
-            score = sum(throughput[i, codes[i]] for i in range(N))
-            out.append((codes, score))
-    out.sort(key=lambda x: -x[1])
-    return out

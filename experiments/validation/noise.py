@@ -8,7 +8,7 @@ from qiskit_aer.noise import NoiseModel, depolarizing_error
 
 from scqf.circuit import inter
 from scqf.circuit import intra
-from experiments.validation.rotation import gibbs, tvd
+from experiments.validation.exact import gibbs, inter_feasible, intra_feasible, tvd
 
 SHOTS = 10_000
 BACKEND = "FakeSherbrooke"
@@ -102,8 +102,7 @@ def inter_case(w=(1, 1, 1, 1), cap=2, k=1):
     w = list(w)
     u = INTER_UTILITY[:len(w)]
     qc, meta = inter.build_sampler(u, w, cap, k=k)
-    feas = {"".join(str(b) for b in reversed(bits)): s
-            for bits, s in inter.enumerate_feasible(u, w, cap)}
+    feas = inter_feasible(u, w, cap)
     return qc, meta, feas
 
 
@@ -115,10 +114,7 @@ def cases(k=1):
                            [0.83, 0.11, 0.49]])
     W = [1, 1, 1]
     qc_r, meta_r = intra.build_sampler(throughput, W=W, k=k)
-    feas_r = {}
-    for codes, s in intra.enumerate_feasible(throughput, W):
-        b = "".join(f"{c & 1}{(c >> 1) & 1}" for c in codes)
-        feas_r[b[::-1]] = s
+    feas_r = intra_feasible(throughput, W)
 
     return [("inter-cell, 4 UE x 2 AP", qc_i, meta_i, feas_i),
             ("intra-cell, 3 node x 3 RB", qc_r, meta_r, feas_r)]

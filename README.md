@@ -117,7 +117,8 @@ The circuit shown at the top of this page runs in five steps:
 </table>
 
 Two circuits are provided. `scqf/circuit/inter.py` picks the access point for each user, and
-`scqf/circuit/intra.py` picks the resource block.
+`scqf/circuit/intra.py` picks the resource block. Both count resource use with the QFT adders in
+`scqf/circuit/qft.py`.
 
 ### Joining the zones
 
@@ -144,10 +145,11 @@ SCQF/
 ├── scqf/                     the method
 │   ├── network/              network generator, campus map, radio channel model,
 │   │                         zone splitting, circuit cost, exact classical optimum
-│   ├── circuit/              the two zone circuits
+│   ├── circuit/              the two zone circuits and their QFT adders
 │   └── coordination/         zone sampler and coordination
 ├── experiments/
-│   ├── validation/           exact and noisy simulation of the circuits
+│   ├── validation/           exact and noisy simulation of the circuits, and the brute-force
+│   │                         feasible sets and target distributions they are scored against
 │   ├── hardware/             runs on IBM Quantum, IonQ and Amazon Braket
 │   │   └── runs/             one record per job: job ID, circuit, raw counts, scores
 │   └── evaluation/           evaluation figures and the numbers quoted in the paper

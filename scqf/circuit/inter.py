@@ -1,49 +1,12 @@
 import numpy as np
 from math import ceil, log2
-from itertools import product
 
 from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
 from qiskit.circuit.library import IntegerComparator
 
+from scqf.circuit.qft import controlled_add, controlled_sub
+
 BETA = 1.5
-
-
-def qft_on(circ, qubits):
-    n = len(qubits)
-    for j in range(n):
-        circ.h(qubits[j])
-        for k in range(j + 1, n):
-            circ.cp(np.pi / (2 ** (k - j)), qubits[k], qubits[j])
-    for j in range(n // 2):
-        circ.swap(qubits[j], qubits[n - 1 - j])
-
-
-def iqft_on(circ, qubits):
-    n = len(qubits)
-    for j in range(n // 2):
-        circ.swap(qubits[j], qubits[n - 1 - j])
-    for j in reversed(range(n)):
-        for k in reversed(range(j + 1, n)):
-            circ.cp(-np.pi / (2 ** (k - j)), qubits[k], qubits[j])
-        circ.h(qubits[j])
-
-
-def controlled_add(circ, ctrl, qubits, a):
-    if a == 0:
-        return
-    qft_on(circ, qubits)
-    for j, qj in enumerate(qubits):
-        circ.cp(+2 * np.pi * a / (2 ** (j + 1)), ctrl, qj)
-    iqft_on(circ, qubits)
-
-
-def controlled_sub(circ, ctrl, qubits, a):
-    if a == 0:
-        return
-    qft_on(circ, qubits)
-    for j, qj in enumerate(qubits):
-        circ.cp(-2 * np.pi * a / (2 ** (j + 1)), ctrl, qj)
-    iqft_on(circ, qubits)
 
 
 def _feasibility_layout(weights, cap):
@@ -74,7 +37,7 @@ def utility_scale(utility):
     return float(np.mean(np.max(np.asarray(utility, dtype=float), axis=1)))
 
 
-def oracle_objective_phase(qc, assign, cost, utility, lam, sign=+1):
+def utility_rotation(qc, assign, cost, utility, lam, sign=+1):
     N, M = utility.shape
     for i in range(N):
         u_max = float(np.max(utility[i]))
@@ -114,11 +77,11 @@ def build_sampler(utility, weights, cap, k=1, beta=BETA, lam=None,
 
     def prep(inverse=False):
         if inverse:
-            oracle_objective_phase(qc, assign, cost, utility, lam, sign=-1)
+            utility_rotation(qc, assign, cost, utility, lam, sign=-1)
             qc.h(assign)
         else:
             qc.h(assign)
-            oracle_objective_phase(qc, assign, cost, utility, lam, sign=+1)
+            utility_rotation(qc, assign, cost, utility, lam, sign=+1)
 
     def evaluate(inverse=False):
         cap_lsb = cap_r[::-1]
@@ -172,16 +135,3 @@ def build_sampler(utility, weights, cap, k=1, beta=BETA, lam=None,
     meta = dict(n_assign=N, n_cost=N, lam=float(lam), k=int(k), lay=lay,
                 weights=weights, cap=cap)
     return qc, meta
-
-
-def enumerate_feasible(utility, weights, cap):
-    N = utility.shape[0]
-    total_w = sum(weights)
-    out = []
-    for bits in product([0, 1], repeat=N):
-        s = sum(w for b, w in zip(bits, weights) if b == 1)
-        if (total_w - cap) <= s <= cap:
-            score = sum(utility[i, bits[i]] for i in range(N))
-            out.append((bits, score))
-    out.sort(key=lambda x: -x[1])
-    return out
