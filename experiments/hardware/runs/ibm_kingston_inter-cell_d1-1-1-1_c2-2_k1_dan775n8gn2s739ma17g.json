@@ -1,6 +1,6 @@
 {
- "case": "inter-cell, 4 UE x 2 AP",
- "case_key": "inter-cell",
+ "case": "inter-cell, 4 UE x 2 AP, demands (1, 1, 1, 1), capacities (2, 2)",
+ "case_key": "inter-cell_d1-1-1-1_c2-2_k1",
  "job_id": "dan775n8gn2s739ma17g",
  "backend": "ibm_kingston",
  "calibration": "2026-09-19T19:26:02+09:00",
@@ -316,5 +316,15 @@
    "status": "complete"
   },
   "versions": "qiskit_ibm_runtime-0.47.0,qiskit-2.5.2*,qiskit_aer-0.17.2*"
- }
+ },
+ "demands": [
+  1,
+  1,
+  1,
+  1
+ ],
+ "cap": [
+  2,
+  2
+ ]
 }

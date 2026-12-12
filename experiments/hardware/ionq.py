@@ -1,14 +1,13 @@
 import argparse
-import glob
-import json
 import os
 import pathlib
 from datetime import datetime, timezone
 
 from qiskit import transpile
 
-from experiments.hardware.ibm import OUT_DIR, case_key, n2q, report, save, select
-from experiments.validation.noise import law_from_counts
+from experiments.common import law_from_counts
+from experiments.hardware.records import (case_key, find, n2q, parse_cap,
+                                          parse_demands, report, save, select)
 
 BASES = {"cx": ["cx", "rz", "sx", "x"],
          "rzz": ["rzz", "rz", "ry", "rx", "h", "x", "sx"]}
@@ -77,7 +76,7 @@ def main():
     ap.add_argument("--only", choices=("inter", "intra"))
     ap.add_argument("--basis", choices=tuple(BASES), default="rzz")
     ap.add_argument("--demands")
-    ap.add_argument("--cap", type=int)
+    ap.add_argument("--cap", help="AP capacities, e.g. 4 or 16,31")
     ap.add_argument("--no-wait", action="store_true")
     ap.add_argument("--job", help="collect a submitted job from its saved record")
     ap.add_argument("--confirm-qpu", action="store_true",
@@ -85,9 +84,7 @@ def main():
     a = ap.parse_args()
 
     if a.job:
-        path = glob.glob(os.path.join(OUT_DIR, f"*_{a.job}.json"))[0]
-        with open(path, encoding="utf-8") as f:
-            record = json.load(f)
+        path, record = find(a.job)
         (name, qc, meta, feas), = select(record["case"].split("-")[0],
                                          record["k"], record.get("demands"),
                                          record.get("cap"))
@@ -111,8 +108,8 @@ def main():
     provider = IonQProvider(api_key())
     backend = provider.get_backend(a.backend if qpu else "ionq_simulator")
 
-    demands = [int(d) for d in a.demands.split(",")] if a.demands else None
-    for name, qc, meta, feas in select(a.only, a.k, demands, a.cap):
+    demands, cap = parse_demands(a.demands), parse_cap(a.cap)
+    for name, qc, meta, feas in select(a.only, a.k, demands, cap):
         tqc = transpile(qc, basis_gates=BASES[a.basis], optimization_level=3,
                         seed_transpiler=7)
         where = a.backend if qpu else f"simulator ({a.noise_model} noise)"
@@ -121,11 +118,12 @@ def main():
               f"{a.shots} shots", flush=True)
 
         from qiskit_ionq import ErrorMitigation
-        kw = dict(error_mitigation=ErrorMitigation.DEBIASING) if qpu else             dict(noise_model=a.noise_model)
+        kw = (dict(error_mitigation=ErrorMitigation.DEBIASING) if qpu
+              else dict(noise_model=a.noise_model))
         job = backend.run(tqc, shots=a.shots, **kw)
         record = dict(
-            case=name, case_key=f"{case_key(name, a.k, demands)}_{a.basis}",
-            demands=demands, cap=a.cap, k=a.k, shots=a.shots,
+            case=name, case_key=f"{case_key(name, a.k, demands, cap)}_{a.basis}",
+            demands=demands, cap=cap, k=a.k, shots=a.shots,
             backend=a.backend if qpu else f"ionq_simulator_{a.noise_model}",
             simulator=not qpu, job_id=job.job_id(),
             submitted_utc=datetime.now(timezone.utc).isoformat(),
@@ -139,11 +137,12 @@ def main():
               flush=True)
 
         if a.no_wait:
-            print(f"  collect with: python ionq_oracle.py --job {job.job_id()}")
+            print(f"  collect with: python -m experiments.hardware.ionq --job {job.job_id()}")
             continue
         job.status()
         job.result(sharpen=False)
         collect(record, job.job_id(), meta, feas)
+
 
 if __name__ == "__main__":
     main()

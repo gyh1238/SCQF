@@ -4,8 +4,7 @@ from qiskit.quantum_info import Statevector
 
 from scqf.circuit import inter
 from scqf.circuit import intra
-from experiments.validation.exact import (gibbs, inter_feasible, intra_feasible,
-                                          spread, tvd)
+from experiments.common import gibbs, inter_feasible, intra_feasible, tvd
 
 
 def prep_law(build_prep, n_assign, n_cost, feasible):
@@ -24,6 +23,11 @@ def prep_law(build_prep, n_assign, n_cost, feasible):
         out[code] = out.get(code, 0.0) + p
     total = sum(out.values())
     return {k: v / total for k, v in out.items()}, total
+
+
+def spread(p, q):
+    r = [p[k] / q[k] for k in p if q.get(k, 0.0) > 0 and p[k] > 0]
+    return max(r) / min(r) if r else float("inf")
 
 
 def _prep_inter(utility, lam):

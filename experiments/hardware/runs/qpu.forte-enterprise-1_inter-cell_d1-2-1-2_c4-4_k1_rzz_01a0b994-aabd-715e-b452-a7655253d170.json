@@ -1,13 +1,16 @@
 {
- "case": "inter-cell, 4 UE x 2 AP, demands (1, 2, 1, 2), cap 4",
- "case_key": "inter-cell_w1212_k1_rzz",
+ "case": "inter-cell, 4 UE x 2 AP, demands (1, 2, 1, 2), capacities (4, 4)",
+ "case_key": "inter-cell_d1-2-1-2_c4-4_k1_rzz",
  "demands": [
   1,
   2,
   1,
   2
  ],
- "cap": 4,
+ "cap": [
+  4,
+  4
+ ],
  "k": 1,
  "shots": 500,
  "backend": "qpu.forte-enterprise-1",

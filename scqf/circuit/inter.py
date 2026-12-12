@@ -9,10 +9,18 @@ from scqf.circuit.qft import controlled_add, controlled_sub
 BETA = 1.5
 
 
+def capacities(cap):
+    if np.ndim(cap) == 0:
+        return (int(cap), int(cap))
+    c0, c1 = cap
+    return (int(c0), int(c1))
+
+
 def _feasibility_layout(weights, cap):
+    c0, c1 = capacities(cap)
     total_w = int(sum(weights))
-    hi_violation = cap + 1
-    lo_threshold = total_w - cap
+    hi_violation = c1 + 1
+    lo_threshold = total_w - c0
 
     need_hi = hi_violation <= total_w
     need_lo = lo_threshold > 0
@@ -26,7 +34,7 @@ def _feasibility_layout(weights, cap):
             n_anc_ic = max(n_anc_ic, cmp.num_qubits - (n_cap + 1))
 
     return {
-        "total_w": total_w, "cap": cap,
+        "total_w": total_w, "cap": (c0, c1),
         "hi_violation": hi_violation, "lo_threshold": lo_threshold,
         "need_hi": need_hi, "need_lo": need_lo,
         "n_cap": n_cap, "n_anc_ic": n_anc_ic,
@@ -61,6 +69,7 @@ def build_sampler(utility, weights, cap, k=1, beta=BETA, lam=None,
     N, M = utility.shape
     assert M == 2, "binary (2-AP) inter-cell encoding"
     weights = [int(w) for w in weights]
+    assert len(weights) == N, "one demand per user"
     lay = _feasibility_layout(weights, cap)
 
     assign = QuantumRegister(N, "assign")
@@ -133,5 +142,5 @@ def build_sampler(utility, weights, cap, k=1, beta=BETA, lam=None,
         qc.measure(list(assign) + list(cost), range(2 * N))
 
     meta = dict(n_assign=N, n_cost=N, lam=float(lam), k=int(k), lay=lay,
-                weights=weights, cap=cap)
+                weights=weights, cap=list(capacities(cap)))
     return qc, meta

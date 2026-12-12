@@ -1,14 +1,13 @@
 import argparse
-import glob
-import json
 import os
 from datetime import datetime, timezone
 
 from qiskit import transpile
 
-from experiments.hardware.ibm import OUT_DIR, case_key, n2q, report, save, select
+from experiments.common import law_from_counts
 from experiments.hardware.ionq import BASES, measured_map
-from experiments.validation.noise import law_from_counts
+from experiments.hardware.records import (case_key, find, n2q, parse_cap,
+                                          parse_demands, report, save, select)
 
 REGION = "us-east-1"
 ARN = "arn:aws:braket:us-east-1::device/qpu/ionq/{}"
@@ -50,7 +49,7 @@ def main():
     ap.add_argument("--only", choices=("inter", "intra"))
     ap.add_argument("--basis", choices=tuple(BASES), default="rzz")
     ap.add_argument("--demands")
-    ap.add_argument("--cap", type=int)
+    ap.add_argument("--cap", help="AP capacities, e.g. 4 or 16,31")
     ap.add_argument("--debias", action="store_true",
                     help=f"IonQ debiasing; Braket requires >= {DEBIAS_MIN_SHOTS} shots")
     ap.add_argument("--dry-run", action="store_true",
@@ -64,9 +63,7 @@ def main():
     if a.task:
         from braket.aws import AwsQuantumTask
         tid = a.task.rsplit("/", 1)[-1]
-        path = glob.glob(os.path.join(OUT_DIR, f"*_{tid}.json"))[0]
-        with open(path, encoding="utf-8") as f:
-            record = json.load(f)
+        path, record = find(tid)
         (name, qc, meta, feas), = select(record["case"].split("-")[0],
                                          record["k"], record.get("demands"),
                                          record.get("cap"))
@@ -82,8 +79,8 @@ def main():
         cost = PRICE["task"] + PRICE["shot"] * a.shots
         raise SystemExit(f"QPU task costs ${cost:.2f}; add --confirm-qpu")
 
-    demands = [int(d) for d in a.demands.split(",")] if a.demands else None
-    for name, qc, meta, feas in select(a.only, a.k, demands, a.cap):
+    demands, cap = parse_demands(a.demands), parse_cap(a.cap)
+    for name, qc, meta, feas in select(a.only, a.k, demands, cap):
         tqc = transpile(qc, basis_gates=BASES[a.basis], optimization_level=3,
                         seed_transpiler=7)
         cmap = measured_map(tqc)
@@ -113,8 +110,8 @@ def main():
         tid = task.id.rsplit("/", 1)[-1]
         record = dict(
             case=name,
-            case_key=f"{case_key(name, a.k, demands)}_{a.basis}_braket",
-            demands=demands, cap=a.cap, k=a.k, shots=a.shots,
+            case_key=f"{case_key(name, a.k, demands, cap)}_{a.basis}_braket",
+            demands=demands, cap=cap, k=a.k, shots=a.shots,
             backend=f"braket_ionq_{a.device}", simulator=False,
             job_id=tid, task_arn=task.id,
             submitted_utc=datetime.now(timezone.utc).isoformat(),
@@ -126,7 +123,7 @@ def main():
         path = save(record)
         print(f"  submitted task {tid}, saved {os.path.relpath(path)}", flush=True)
         if a.no_wait:
-            print(f"  collect with: python braket_oracle.py --task {tid}")
+            print(f"  collect with: python -m experiments.hardware.braket --task {tid}")
             continue
         collect(record, task, meta, feas)
 

@@ -1,12 +1,15 @@
 {
- "case": "inter-cell, 4 UE x 2 AP, demands (1, 1, 1), cap 2",
- "case_key": "inter-cell_w111_k1",
+ "case": "inter-cell, 3 UE x 2 AP, demands (1, 1, 1), capacities (2, 2)",
+ "case_key": "inter-cell_d1-1-1_c2-2_k1",
  "demands": [
   1,
   1,
   1
  ],
- "cap": 2,
+ "cap": [
+  2,
+  2
+ ],
  "backend": "ibm_boston",
  "calibration": "2026-09-20T22:35:23+09:00",
  "submitted_utc": "2026-09-20T14:31:01.337011+00:00",

@@ -6,9 +6,7 @@ from qiskit import transpile
 from qiskit_aer import AerSimulator
 from qiskit_aer.noise import NoiseModel, depolarizing_error
 
-from scqf.circuit import inter
-from scqf.circuit import intra
-from experiments.validation.exact import gibbs, inter_feasible, intra_feasible, tvd
+from experiments.common import cases, law_from_counts
 
 SHOTS = 10_000
 BACKEND = "FakeSherbrooke"
@@ -68,56 +66,6 @@ def noisy_law(qc, meta, feasible, noise, shots, seed=11):
     sim = AerSimulator(noise_model=noise)
     counts = sim.run(tqc, shots=shots, seed_simulator=seed).result().get_counts()
     return law_from_counts(counts, meta, feasible)
-
-
-def law_from_counts(counts, meta, feasible):
-    n_assign, n_cost = meta["n_assign"], meta["n_cost"]
-    law, n_acc, n_leak, n_tot = {}, 0, 0, 0
-    for bits, c in counts.items():
-        bits = bits.replace(" ", "")
-        n_tot += c
-        if "1" in bits[::-1][n_assign:n_assign + n_cost]:
-            continue
-        code = bits[-n_assign:]
-        if code not in feasible:
-            n_leak += c
-            continue
-        law[code] = law.get(code, 0) + c
-        n_acc += c
-    if n_acc:
-        law = {k: v / n_acc for k, v in law.items()}
-    ref = gibbs(feasible, meta["lam"])
-    return dict(accept=n_acc / n_tot, discard=1 - n_acc / n_tot,
-                infeas=n_leak / n_tot,
-                tvd=tvd(law, ref) if law else float("nan"))
-
-
-INTER_UTILITY = np.array([[6.01, 3.97],
-                          [1.10, 8.36],
-                          [6.88, 2.21],
-                          [2.85, 9.11]])
-
-
-def inter_case(w=(1, 1, 1, 1), cap=2, k=1):
-    w = list(w)
-    u = INTER_UTILITY[:len(w)]
-    qc, meta = inter.build_sampler(u, w, cap, k=k)
-    feas = inter_feasible(u, w, cap)
-    return qc, meta, feas
-
-
-def cases(k=1):
-    qc_i, meta_i, feas_i = inter_case(k=k)
-
-    throughput = np.array([[0.42, 0.90, 0.31],
-                           [0.71, 0.62, 0.18],
-                           [0.83, 0.11, 0.49]])
-    W = [1, 1, 1]
-    qc_r, meta_r = intra.build_sampler(throughput, W=W, k=k)
-    feas_r = intra_feasible(throughput, W)
-
-    return [("inter-cell, 4 UE x 2 AP", qc_i, meta_i, feas_i),
-            ("intra-cell, 3 node x 3 RB", qc_r, meta_r, feas_r)]
 
 
 def main():

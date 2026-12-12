@@ -103,7 +103,7 @@ The circuit shown at the top of this page runs in five steps:
 | Utility rotation | rotates one extra qubit per user so that better picks keep more amplitude | Utility rotation | `scqf/circuit/` |
 | Feasibility check | adds up the load on each candidate, compares it with the capacity and marks combinations that respect every limit | Capacity check | `scqf/circuit/` |
 | Amplification | raises the probability of measuring a valid combination, keeping their relative weights | Amplification | `scqf/circuit/` |
-| Acceptance | keeps a measurement only if it decodes to a valid assignment and the utility qubits agree | Amplification | `experiments/validation/noise.py` |
+| Acceptance | keeps a measurement only if it decodes to a valid assignment and the utility qubits agree | Amplification | `experiments/common.py` |
 
 <table>
 <tr>
@@ -148,10 +148,11 @@ SCQF/
 │   ├── circuit/              the two zone circuits and their QFT adders
 │   └── coordination/         zone sampler and coordination
 ├── experiments/
-│   ├── validation/           exact and noisy simulation of the circuits, and the brute-force
-│   │                         feasible sets and target distributions they are scored against
+│   ├── common.py             test problems, brute-force feasible sets and target
+│   │                         distributions, and the scoring of measured counts
+│   ├── validation/           exact and noisy simulation of the circuits
 │   ├── hardware/             runs on IBM Quantum, IonQ and Amazon Braket
-│   │   └── runs/             one record per job: job ID, circuit, raw counts, scores
+│   │   └── runs/             one record per job reported in the paper
 │   └── evaluation/           evaluation figures and the numbers quoted in the paper
 │       └── cache/            stored results of the longer sweeps
 ├── data/                     campus map, placement masks, base-station sites
@@ -163,7 +164,7 @@ SCQF/
 | `scqf/circuit`, `experiments/validation/rotation.py`, `sampler.py` | The circuits, and exact checks that they weight valid assignments as intended | Exact simulation |
 | `experiments/validation/noise.py` | The same circuits with the noise of a real IBM device | Simulated |
 | `experiments/hardware/` | Runs on ibm_boston, ibm_kingston, IonQ Forte-1 and Forte Enterprise | **Measured** |
-| `scqf/coordination`, `experiments/evaluation/campus.py` | Campus model and coordination | Simulated |
+| `scqf/coordination`, `experiments/evaluation/campus.py`, `campus_panels.py` | Campus model and coordination | Simulated |
 | `experiments/evaluation/latency.py` | Estimated circuit time against a classical solver | Model |
 | `experiments/evaluation/scaling.py`, `budget.py` | Networks of growing size | Simulated |
 
@@ -206,7 +207,7 @@ Each zone circuit is limited to 2,000 two-qubit gates, which splits the 25 acces
 |---|---|---|---|
 | 3 users, IBM | 0.298 / **0.337** | 0.038 / 0.106 | 0.425 / 0.373 |
 | 4 users, demands (1,2,1,2), IBM | 0.138 / 0.125 | 0.049 / 0.159 | 0.436 / 0.299 |
-| 4 users, demands (7,11,5,13), IBM | 0.139 / 0.036 | 0.028 / 0.248 | 0.431 / 0.222 |
+| 4 users, demands (7,11,5,13), capacities (16,31), IBM | 0.139 / 0.036 | 0.028 / 0.248 | 0.431 / 0.222 |
 | 4 users, unit demands, IBM | 0.107 / 0.050 | 0.015 / 0.302 | 0.630 / 0.331 |
 | 4 users, demands (1,2,1,2), IonQ | 0.122 / 0.099 | 0.123 / 0.257 | 0.443 / 0.240 |
 
@@ -277,15 +278,21 @@ Figures are written to `figures/`. Delete a file in `experiments/evaluation/cach
 ```bash
 python -m experiments.hardware.ibm --dry-run --only inter --k 1
 python -m experiments.hardware.ibm --backend ibm_boston --only inter --demands 1,2,1,2 --cap 4 --k 1
+python -m experiments.hardware.ibm --backend ibm_boston --only inter --demands 7,11,5,13 --cap 16,31 --k 1
 python -m experiments.hardware.ibm --job <job_id>
 python -m experiments.hardware.ionq --noise-model forte-enterprise-1 --shots 2000 \
     --only inter --demands 1,2,1,2 --cap 4 --k 1
 python -m experiments.hardware.braket --dry-run --shots 500 --only inter --demands 1,2,1,2 --cap 4 --k 0
 ```
 
-`--k` is the number of amplification rounds. IonQ and Braket submissions to a real processor require
-`--confirm-qpu`. Every finished job is saved to `experiments/hardware/runs/` and scored the same way
-as the simulations.
+`--k` is the number of amplification rounds and `--cap` gives one capacity for both access points or
+one for each. IonQ and Braket submissions to a real processor require `--confirm-qpu`. Every finished
+job is saved to `experiments/hardware/runs/` and scored the same way as the simulations.
+
+`runs/` holds the 14 jobs behind the hardware table: the ten table entries and, for the largest
+circuit with amplification, four repeats that differ only in the transpiler seed (11, 13, 17, 19;
+the table uses 7). Across the five seeds the distance to the intended distribution ranges from
+0.242 to 0.304 and the probability of the best assignment from 0.209 to 0.251.
 
 > Credentials are not included. IBM Quantum uses a saved `QiskitRuntimeService` account, IonQ the
 > `IONQ_API_KEY` environment variable, and Amazon Braket the standard AWS credential chain.
