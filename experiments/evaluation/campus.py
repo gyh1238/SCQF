@@ -32,8 +32,6 @@ FS_MAP_ZONE = 6.2
 FS_MAP_KEY = 7
 COL_RATIO = "#1f6fb4"
 
-GEO = True
-BASEMAP_DESAT = 0.0
 
 ZONE_PANELS = (3, 5)
 PAIRS = {3: (6, 25), 5: (6, 25)}
@@ -72,11 +70,11 @@ def _save(fig, stem, formats=("pdf", "png"), **kw):
             if vector_dpi is None:
                 vector_dpi = _raster_dpi(fig, floor=kw.get("dpi", 200))
             kw_ext["dpi"] = vector_dpi
-        fig.savefig(f"{stem}.{ext}", transparent=True, **kw_ext)
+        fig.savefig(f"{stem}.{ext}", transparent=ext != "png", facecolor="white", **kw_ext)
 
 
 def build_instance(seed, g=None):
-    return make_instance(g=G if g is None else g, seed=seed, geo=GEO)
+    return make_instance(g=G if g is None else g, seed=seed, geo=True)
 
 
 def run_seed(seed):
@@ -184,7 +182,7 @@ def _place_zone_labels(ax, inst, part, active, lo, hi, bset, zcol, mark=(), plai
                               lw=1.3, alpha=0.9))
 
 
-def panel_map(ax, inst, part, active, zcol, desat=None, mark=(), plain=False):
+def panel_map(ax, inst, part, active, zcol, mark=(), plain=False):
     if inst.geo is not None:
         lo = inst.geo.lo
         hi = inst.geo.lo + inst.geo.side
@@ -202,9 +200,8 @@ def panel_map(ax, inst, part, active, zcol, desat=None, mark=(), plain=False):
 
     on_map = inst.geo is not None
     if on_map:
-        from scqf.network import geo as campus
-        img, extent = campus.basemap(
-            inst.geo, desat=BASEMAP_DESAT if desat is None else desat)
+        from scqf.network import geo
+        img, extent = geo.basemap(inst.geo, desat=0.0)
         ax.imshow(img, extent=extent, origin="upper",
                   interpolation="antialiased", zorder=-1)
 

@@ -4,7 +4,7 @@ from qiskit.quantum_info import Statevector
 
 from scqf.network.instance import make_instance, utility_scale
 from scqf.network.partition import partition_aps
-from scqf.coordination.zone import build_zone, enumerate_zone, _per_ue_weights
+from scqf.coordination.zone import build_zone, enumerate_zone, per_ue_weights
 
 
 def _increment(qc, ctrl, cnt):
@@ -47,7 +47,7 @@ def build_zone_circuit(zone, lam):
         for v in range(len(zone.cand[k]), 2 ** widths[k]):
             _pattern_mcx(qc, [code[k]], v, val_flag[fi])
 
-    g = _per_ue_weights(zone, lam)
+    g = per_ue_weights(zone, lam)
     for k in range(n):
         for c in range(len(zone.cand[k])):
             theta = 2 * np.arccos(np.sqrt(np.clip(g[k][c], 0.0, 1.0)))

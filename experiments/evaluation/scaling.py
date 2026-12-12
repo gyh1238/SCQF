@@ -84,7 +84,7 @@ LW = 1.3
 
 def _save(fig, stem, formats=("pdf", "png"), **kw):
     for ext in formats:
-        fig.savefig(f"{stem}.{ext}", transparent=True, **kw)
+        fig.savefig(f"{stem}.{ext}", transparent=ext != "png", facecolor="white", **kw)
 
 
 def _tint(color, frac):

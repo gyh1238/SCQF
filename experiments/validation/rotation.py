@@ -2,8 +2,8 @@ import numpy as np
 from qiskit import QuantumCircuit, QuantumRegister
 from qiskit.quantum_info import Statevector
 
-from scqf.circuit import inter as inter
-from scqf.circuit import intra as intra
+from scqf.circuit import inter
+from scqf.circuit import intra
 
 
 def prep_law(build_prep, n_assign, n_cost, feasible):

@@ -46,8 +46,3 @@ def solve_centralized(inst, time_limit=120.0):
     x = np.round(res.x).astype(int)
     assign = {int(cols[k][0]): int(cols[k][1]) for k in np.where(x == 1)[0]}
     return float(obj @ x), assign, True
-
-
-def check_feasible(inst):
-    val, _, ok = solve_centralized(inst)
-    return ok

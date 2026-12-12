@@ -32,13 +32,6 @@ class Instance:
     def code_width(self, i):
         return max(1, ceil(log2(len(self.cand[i]))))
 
-    def ues_of_ap(self, a):
-        out = []
-        for i, c in enumerate(self.cand):
-            if np.any(self.rb_owner[c] == a):
-                out.append(i)
-        return out
-
 
 def make_instance(g=5, ue_per_ap=2.0, n_rb_per_ap=4, radius=1.2,
                   max_deg=2, w_rb=1, w_ap=4, seed=0, jitter=0.18, geo=False):

@@ -6,8 +6,8 @@ from qiskit import transpile
 from qiskit_aer import AerSimulator
 from qiskit_aer.noise import NoiseModel, depolarizing_error
 
-from scqf.circuit import inter as inter
-from scqf.circuit import intra as intra
+from scqf.circuit import inter
+from scqf.circuit import intra
 from experiments.validation.rotation import gibbs, tvd
 
 SHOTS = 10_000

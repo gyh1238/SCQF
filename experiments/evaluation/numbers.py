@@ -1,7 +1,7 @@
 import numpy as np
 
 from scqf.coordination.zone import K_ROUNDS, accept_probability
-from experiments.evaluation import campus as snap
+from experiments.evaluation import campus
 
 
 def zone_law_distance(rep):
@@ -16,7 +16,7 @@ def zone_law_distance(rep):
 
 
 def impossible_belief(rep):
-    item = snap.strongest_pair(rep)
+    item = campus.strongest_pair(rep)
     if item is None:
         return None
     _, ka, kb, joint, prod = item
@@ -46,20 +46,20 @@ def main():
     print(f"  numbers quoted in the paper, measured at k = {K_ROUNDS} amplification round(s)")
     print("=" * 74)
 
-    ratio, seed, inst, part, res, opt = snap.run_seed(snap.SEED)
+    ratio, seed, inst, part, res, opt = campus.run_seed(campus.SEED)
     reports = [r for r in res["reports"] if r["zone"].n_ue > 0]
 
-    print(f"\ncampus instance: g={snap.G} seed={seed}")
+    print(f"\ncampus instance: g={campus.G} seed={seed}")
     print(f"  APs={inst.n_ap}  UEs={inst.n_ue}  zones={len(reports)}  "
           f"|B|={len(res['holders'])} "
           f"({100.0 * len(res['holders']) / inst.n_ue:.0f}% of UEs)")
     print(f"  utility ratio           {ratio:.2f}% of J*")
 
     d = [zone_law_distance(r) for r in reports]
-    shown = [r for z in snap.ZONE_PANELS for r in reports if r["zone"].idx == z]
+    shown = [r for z in campus.ZONE_PANELS for r in reports if r["zone"].idx == z]
     ds = [zone_law_distance(r) for r in shown]
     print(f"\nsampling distance to the exact accepted law, K_z="
-          f"{snap.K_ACCEPT}")
+          f"{campus.K_ACCEPT}")
     print(f"  displayed zones Z{[r['zone'].idx for r in shown]}: "
           f"max {max(ds):.3f}, mean {np.mean(ds):.3f}")
     print(f"  all {len(d)} zones:            max {max(d):.3f}, "
@@ -83,12 +83,12 @@ def main():
     mu = [r["mu"] for r in reports]
     print("\nexecution exponent and effective sample size")
     print(f"  beta_z          {min(beta_z):.2f} to {max(beta_z):.2f}")
-    print(f"  ESS             {min(ess):.0f} of {snap.K_ACCEPT} retained")
+    print(f"  ESS             {min(ess):.0f} of {campus.K_ACCEPT} retained")
     print(f"  P_z(k)/mu_z     {np.mean([accept_probability(m) / m for m in mu]):.1f}x "
           f"(k={K_ROUNDS}); (2k+1)^2 = {(2 * K_ROUNDS + 1) ** 2}")
     print(f"  executions/zone {min(r['shots'] for r in reports):,.0f} to "
           f"{max(r['shots'] for r in reports):,.0f} "
-          f"(budget {snap.SHOT_BUDGET:,})")
+          f"(budget {campus.SHOT_BUDGET:,})")
 
 
 if __name__ == "__main__":

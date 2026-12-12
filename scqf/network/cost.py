@@ -2,12 +2,6 @@ from math import ceil, log2
 
 import numpy as np
 
-LAMBDA_KINGSTON = 0.00118
-LAMBDA_BOSTON = 0.00068
-
-CEIL_KINGSTON = int(round(np.log(2) / LAMBDA_KINGSTON))
-CEIL_BOSTON = int(round(np.log(2) / LAMBDA_BOSTON))
-
 BUDGET_DEFAULT = 2000
 
 

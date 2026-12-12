@@ -226,7 +226,7 @@ def draw(output_dir: Path) -> tuple[Path, Path]:
     png_path = output_dir / "circuit_latency.png"
     pdf_path = output_dir / "circuit_latency.pdf"
     fig.savefig(png_path, dpi=400, bbox_inches="tight", pad_inches=0.02,
-                transparent=True)
+                facecolor="white")
     fig.savefig(pdf_path, bbox_inches="tight", pad_inches=0.02,
                 transparent=True)
     save_eps(fig, pdf_path.with_suffix(".eps"), bbox_inches="tight",

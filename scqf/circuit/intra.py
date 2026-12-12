@@ -184,11 +184,6 @@ def build_sampler(throughput, W=None, k=1, beta=BETA, lam=None, measure=True):
     return qc, meta
 
 
-def decode(key, N):
-    bits = [int(b) for b in reversed(key)]
-    return [bits[2 * i] + 2 * bits[2 * i + 1] for i in range(N)]
-
-
 def is_feasible(codes, M, W):
     if any(c == INVALID_CODE for c in codes):
         return False

@@ -89,7 +89,7 @@ def enumerate_zone(zone, lam, pinned=None):
 
 
 def acceptance_mass(zone, lam):
-    wts = _per_ue_weights(zone, lam)
+    wts = per_ue_weights(zone, lam)
     acc = 0.0
     for codes in product(*[range(len(c)) for c in zone.cand]):
         if not feasible(zone, codes):
@@ -101,7 +101,7 @@ def acceptance_mass(zone, lam):
     return acc
 
 
-def _per_ue_weights(zone, lam):
+def per_ue_weights(zone, lam):
     out = []
     for k in range(zone.n_ue):
         u = zone.uloc[k]
@@ -114,7 +114,7 @@ def sample_zone(zone, lam, k_accept, rng, pinned=None, max_draws=400_000):
     n = zone.n_ue
     if n == 0:
         return np.zeros((0, 0), dtype=int), np.zeros(0), 1.0, 0
-    wts = _per_ue_weights(zone, lam)
+    wts = per_ue_weights(zone, lam)
     probs = [w / w.sum() for w in wts]
 
     rb_tab = [np.where(zone.owned[k], zone.cand[k], -1) for k in range(n)]
