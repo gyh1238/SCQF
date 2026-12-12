@@ -263,7 +263,7 @@ python -m experiments.hardware.ibm --backend ibm_boston --only inter --demands 1
 python -m experiments.hardware.ibm --job <job_id>
 python -m experiments.hardware.ionq --noise-model forte-enterprise-1 --shots 2000 \
     --only inter --demands 1,2,1,2 --cap 4 --k 1
-python -m experiments.hardware.braket --dry-run --only inter --demands 1,2,1,2 --cap 4 --k 0
+python -m experiments.hardware.braket --dry-run --shots 500 --only inter --demands 1,2,1,2 --cap 4 --k 0
 ```
 
 IonQ and Braket QPU submissions require `--confirm-qpu`. Every finished job is saved to
