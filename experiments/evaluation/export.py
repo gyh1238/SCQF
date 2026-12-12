@@ -1,4 +1,5 @@
 import matplotlib as mpl
+import numpy as np
 from matplotlib.collections import Collection
 from matplotlib.colors import to_rgba, to_rgba_array
 from matplotlib.lines import Line2D
@@ -43,3 +44,26 @@ def save_eps(fig, path, **kw):
     flatten(fig)
     with mpl.rc_context({"ps.fonttype": 42}):
         fig.savefig(path, format="eps", transparent=True, **kw)
+
+
+def raster_dpi(fig, floor=200):
+    need = float(floor)
+    fig.canvas.draw()
+    for ax in fig.axes:
+        for im in ax.get_images():
+            h, w = np.shape(im.get_array())[:2]
+            box = ax.get_window_extent()
+            need = max(need, w / (box.width / fig.dpi),
+                       h / (box.height / fig.dpi))
+    return need
+
+
+def save_figure(fig, stem, formats=("pdf", "png"), **kw):
+    vector_dpi = None
+    for ext in formats:
+        kw_ext = dict(kw)
+        if ext == "pdf":
+            if vector_dpi is None:
+                vector_dpi = raster_dpi(fig, floor=kw.get("dpi", 200))
+            kw_ext["dpi"] = vector_dpi
+        fig.savefig(f"{stem}.{ext}", transparent=ext != "png", facecolor="white", **kw_ext)
