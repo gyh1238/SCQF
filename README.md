@@ -15,18 +15,25 @@ network-wide assignment.*
 > *"Scaling Network Management through Reusable Quantum Computation and Distributed Coordination."*
 > Submitted to *IEEE Transactions on Network Science and Engineering*.
 
-<div align="center">
-<img src="figures/overview.png" width="62%" alt="Campus network split into zones">
-
-*A campus network of 25 access points and 50 users, split into 13 zones that are each small enough for
-one quantum circuit. Most users belong to a single zone; the users drawn as rings can be served by
-access points in two zones, and they are the only part of the problem the zones have to agree on.*
-</div>
+<table>
+<tr>
+<td width="40%" align="center"><img src="figures/campus_zones.png" alt="Campus network split into zones"></td>
+<td width="60%" align="center"><img src="figures/circuit_structure.png" alt="Zone circuit"></td>
+</tr>
+<tr>
+<td valign="top"><em><b>Zones.</b> A campus network of 25 access points and 50 users, split into 13 zones
+that are each small enough for one quantum circuit. The users drawn as rings can be served in two
+zones, and they are the only part of the problem the zones have to agree on.</em></td>
+<td valign="top"><em><b>Zone circuit.</b> Each zone is solved by the same circuit: prepare every
+candidate assignment, weight it by its utility, mark the ones that respect every capacity, amplify
+them and measure.</em></td>
+</tr>
+</table>
 
 This repository holds the code behind the paper: the quantum circuits that solve one zone, their
 validation in simulation and on quantum processors from IBM and IonQ, the coordination that joins the
 zones, and the campus and large-network experiments. Every figure of the paper is in
-[`figures/`](figures) and reproduced below.
+[`figures/`](figures) and shown below.
 
 ---
 
@@ -66,9 +73,9 @@ hardware.
 ## 2. Assignment model
 
 <div align="center">
-<img src="figures/fig1.png" width="60%" alt="Assignment structures for wireless network management">
+<img src="figures/assignment_model.png" width="60%" alt="Assignment model">
 
-***Fig. 1.** Assignment structures for wireless network management.*
+***Assignment model.** Assignment structures for wireless network management.*
 </div>
 
 Two tasks serve as examples throughout. In **user association** a user picks an access point, and
@@ -78,9 +85,9 @@ campus experiments combine both: a candidate is an access point together with on
 blocks.
 
 <div align="center">
-<img src="figures/fig2.png" width="80%" alt="Quantum search representation of candidate assignments">
+<img src="figures/quantum_search.png" width="80%" alt="Quantum search">
 
-***Fig. 2.** Quantum search representation of candidate assignments with constraint feasibility
+***Quantum search.** Quantum search representation of candidate assignments with constraint feasibility
 evaluation and measurement probabilities.*
 </div>
 
@@ -88,28 +95,24 @@ evaluation and measurement probabilities.*
 
 ## 3. The zone circuit
 
-<div align="center">
-<img src="figures/fig3.png" width="85%" alt="Quantum assignment structure">
+The circuit shown at the top of this page runs in five steps:
 
-***Fig. 3.** Quantum assignment structure.*
-</div>
-
-| Step | What it does | Figure | Code |
+| Step | What it does | Shown in | Code |
 |---|---|---|---|
-| Preparation | puts every combination of candidate indices in superposition, a few qubits per user | Fig. 4 | `scqf/circuit/` |
-| Utility rotation | rotates one extra qubit per user so that better picks keep more amplitude | Fig. 5 | `scqf/circuit/` |
-| Feasibility check | adds up the load on each candidate, compares it with the capacity and marks combinations that respect every limit | Fig. 6 | `scqf/circuit/` |
-| Amplification | raises the probability of measuring a valid combination, keeping their relative weights | Fig. 7 | `scqf/circuit/` |
-| Acceptance | keeps a measurement only if it decodes to a valid assignment and the utility qubits agree | Fig. 7 | `experiments/validation/noise.py` |
+| Preparation | puts every combination of candidate indices in superposition, a few qubits per user | Index encoding | `scqf/circuit/` |
+| Utility rotation | rotates one extra qubit per user so that better picks keep more amplitude | Utility rotation | `scqf/circuit/` |
+| Feasibility check | adds up the load on each candidate, compares it with the capacity and marks combinations that respect every limit | Capacity check | `scqf/circuit/` |
+| Amplification | raises the probability of measuring a valid combination, keeping their relative weights | Amplification | `scqf/circuit/` |
+| Acceptance | keeps a measurement only if it decodes to a valid assignment and the utility qubits agree | Amplification | `experiments/validation/noise.py` |
 
 <table>
 <tr>
-<td width="50%"><img src="figures/fig4.png" alt="Index encoding"><br><em><b>Fig. 4.</b> Index encoding and assignment-state preparation.</em></td>
-<td width="50%"><img src="figures/fig5.png" alt="Utility rotation"><br><em><b>Fig. 5.</b> Utility weight mapping and quantum implementation.</em></td>
+<td width="50%"><img src="figures/index_encoding.png" alt="Index encoding"><br><em><b>Index encoding.</b> Index encoding and assignment-state preparation.</em></td>
+<td width="50%"><img src="figures/utility_rotation.png" alt="Utility rotation"><br><em><b>Utility rotation.</b> Utility weight mapping and quantum implementation.</em></td>
 </tr>
 <tr>
-<td width="50%"><img src="figures/fig6.png" alt="Capacity oracle"><br><em><b>Fig. 6.</b> Quantum evaluation of a capacity constraint with the superflag.</em></td>
-<td width="50%"><img src="figures/fig7.png" alt="Amplification"><br><em><b>Fig. 7.</b> One amplification round, the acceptance test, and invariance of the accepted distribution.</em></td>
+<td width="50%"><img src="figures/capacity_check.png" alt="Capacity check"><br><em><b>Capacity check.</b> Quantum evaluation of a capacity constraint with the superflag.</em></td>
+<td width="50%"><img src="figures/amplification.png" alt="Amplification"><br><em><b>Amplification.</b> One amplification round, the acceptance test, and invariance of the accepted distribution.</em></td>
 </tr>
 </table>
 
@@ -147,20 +150,20 @@ SCQF/
 │   ├── validation/           exact and noisy simulation of the circuits
 │   ├── hardware/             runs on IBM Quantum, IonQ and Amazon Braket
 │   │   └── runs/             one record per job: job ID, circuit, raw counts, scores
-│   └── evaluation/           Figs. 8-10, the overview map and the numbers quoted in the paper
+│   └── evaluation/           evaluation figures and the numbers quoted in the paper
 │       └── cache/            stored results of the longer sweeps
 ├── data/                     campus map, placement masks, base-station sites
-└── figures/                  Figs. 1-10 and the overview map
+└── figures/                  all figures
 ```
 
-| Component | Paper | What it is | Simulated or measured |
-|---|---|---|---|
-| `scqf/circuit`, `experiments/validation/rotation.py`, `sampler.py` | §IV, §V-B | The circuits, and exact checks that they weight valid assignments as intended | Exact simulation |
-| `experiments/validation/noise.py` | §V-B | The same circuits with the noise of a real IBM device | Simulated |
-| `experiments/hardware/` | §V-B, Table II | Runs on ibm_boston, ibm_kingston, IonQ Forte-1 and Forte Enterprise | **Measured** |
-| `scqf/coordination`, `experiments/evaluation/snapshot.py` | §V-A, §V-C, Fig. 8 | Campus model and coordination | Simulated |
-| `experiments/evaluation/latency.py` | §V-D, Fig. 9 | Estimated circuit time against a classical solver | Model |
-| `experiments/evaluation/scaling.py`, `budget.py` | §V-E, Fig. 10 | Networks of growing size | Simulated |
+| Component | What it is | Simulated or measured |
+|---|---|---|
+| `scqf/circuit`, `experiments/validation/rotation.py`, `sampler.py` | The circuits, and exact checks that they weight valid assignments as intended | Exact simulation |
+| `experiments/validation/noise.py` | The same circuits with the noise of a real IBM device | Simulated |
+| `experiments/hardware/` | Runs on ibm_boston, ibm_kingston, IonQ Forte-1 and Forte Enterprise | **Measured** |
+| `scqf/coordination`, `experiments/evaluation/campus.py` | Campus model and coordination | Simulated |
+| `experiments/evaluation/latency.py` | Estimated circuit time against a classical solver | Model |
+| `experiments/evaluation/scaling.py`, `budget.py` | Networks of growing size | Simulated |
 
 A campus zone is too large to simulate as a circuit or to run on present hardware.
 `experiments/validation/sampler.py` shows that a classical sampler in `scqf/coordination/zone.py`
@@ -171,12 +174,12 @@ sampler and still count how many circuit runs a real device would need.
 
 ## 5. Evaluation
 
-### 5.1 Campus model and coordination (Fig. 8)
+### 5.1 Campus model and coordination
 
 <div align="center">
-<img src="figures/fig8.png" width="95%" alt="Fig. 8">
+<img src="figures/campus_coordination.png" width="95%" alt="Campus coordination">
 
-***Fig. 8.** Zone partitioning and distributed coordination in the campus digital twin: (a) network
+***Campus coordination.** Zone partitioning and distributed coordination in the campus digital twin: (a) network
 deployment and zone partitioning, (b) zone-local assignment distributions, (c) resource dependencies
 and the effect of sequential conditioning, and (d) boundary assignment and selective resampling.*
 </div>
@@ -195,7 +198,7 @@ Each zone circuit is limited to 2,000 two-qubit gates, which splits the 25 acces
 - **(d)** Shared users are settled in order of how clear their preference is, and two zones need a
   rerun.
 
-### 5.2 Quantum processors (Table II)
+### 5.2 Quantum processors
 
 | Circuit | Accepted fraction, without / with amplification | Distance to intended distribution | Probability of the best assignment |
 |---|---|---|---|
@@ -212,12 +215,12 @@ and on present hardware it pays off only for the smallest circuit. Even the larg
 against 0.167). Invalid measurements are always discarded, so hardware noise costs efficiency and
 accuracy but never produces an invalid assignment.
 
-### 5.3 Circuit time (Fig. 9)
+### 5.3 Circuit time
 
 <div align="center">
-<img src="figures/fig9.png" width="55%" alt="Fig. 9">
+<img src="figures/circuit_latency.png" width="55%" alt="Circuit latency">
 
-***Fig. 9.** Modeled latency of one zone-oracle pass against zone size.*
+***Circuit latency.** Modeled latency of one zone-oracle pass against zone size.*
 </div>
 
 The circuit grows linearly with the number of users in a zone, because it handles one candidate at a
@@ -225,12 +228,12 @@ time instead of whole configurations. Assuming 12.5 ns per error-corrected layer
 faster than a classical solver at 31 users per zone, or 18 with four parallel counters, against 37
 and 42 for two earlier quantum designs (GAS and QTG).
 
-### 5.4 Larger networks (Fig. 10)
+### 5.4 Larger networks
 
 <div align="center">
-<img src="figures/fig10.png" width="45%" alt="Fig. 10">
+<img src="figures/network_scaling.png" width="45%" alt="Network scaling">
 
-***Fig. 10.** Scaling of circuit complexity, coordination traffic, and solution utility with network
+***Network scaling.** Scaling of circuit complexity, coordination traffic, and solution utility with network
 region size.*
 </div>
 
@@ -257,10 +260,10 @@ pip install -r requirements.txt
 python -m experiments.validation.rotation      # utility rotation, exact simulation
 python -m experiments.validation.sampler       # classical sampler against the circuit
 python -m experiments.validation.noise         # circuits with IBM device noise
-python -m experiments.evaluation.overview      # overview map
-python -m experiments.evaluation.snapshot      # Fig. 8
-python -m experiments.evaluation.latency       # Fig. 9
-python -m experiments.evaluation.scaling       # Fig. 10 (--recollect reruns the sweep)
+python -m experiments.evaluation.zones         # zones map
+python -m experiments.evaluation.campus        # campus coordination
+python -m experiments.evaluation.latency       # circuit latency
+python -m experiments.evaluation.scaling       # network scaling (--recollect reruns the sweep)
 python -m experiments.evaluation.budget        # cost of capping circuit runs
 python -m experiments.evaluation.numbers       # numbers quoted in the paper
 ```

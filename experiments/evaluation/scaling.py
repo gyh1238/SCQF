@@ -16,7 +16,7 @@ from scqf.coordination.protocol import run_protocol
 from scqf.network.reference import solve_centralized
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "figures" / "fig10"
+OUT = ROOT / "figures" / "network_scaling"
 CACHE = Path(__file__).resolve().parent / "cache" / "scaling_data.npz"
 G_VALUES = (3, 4, 5, 6, 7, 8, 9)
 SEEDS = tuple(range(6))

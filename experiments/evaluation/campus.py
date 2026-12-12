@@ -16,7 +16,7 @@ from scqf.network.reference import solve_centralized
 from scqf.network.cost import BUDGET_DEFAULT
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "figures" / "fig8"
+OUT = ROOT / "figures" / "campus_coordination"
 
 G = 5
 SEED = 176
@@ -500,7 +500,7 @@ def main():
     ratio, seed, inst, part, res, opt = run_seed(SEED)
     reports = res["reports"]
     active = [r for r in reports if r["zone"].n_ue > 0]
-    print(f"snapshot: g={G} seed={seed} UEs={inst.n_ue} zones={len(active)} "
+    print(f"campus: g={G} seed={seed} UEs={inst.n_ue} zones={len(active)} "
           f"ratio={ratio:.2f}%")
 
     cmap = plt.get_cmap("tab20")

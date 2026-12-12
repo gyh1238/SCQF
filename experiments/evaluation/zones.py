@@ -1,6 +1,6 @@
 import matplotlib.pyplot as plt
 
-from experiments.evaluation import snapshot as snap
+from experiments.evaluation import campus as snap
 
 
 def main():
@@ -11,7 +11,7 @@ def main():
             enumerate(sorted(r["zone"].idx for r in active))}
     fig, ax = plt.subplots(figsize=(4.6, 5.0))
     snap.panel_map(ax, inst, part, active, zcol, plain=True)
-    out = snap.ROOT / "figures" / "overview.png"
+    out = snap.ROOT / "figures" / "campus_zones.png"
     fig.savefig(out, dpi=250, bbox_inches="tight", pad_inches=0.03, facecolor="white")
     plt.close(fig)
     print(f"wrote {out}")

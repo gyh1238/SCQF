@@ -223,8 +223,8 @@ def draw(output_dir: Path) -> tuple[Path, Path]:
     fig.tight_layout(pad=0.2)
 
     output_dir.mkdir(exist_ok=True)
-    png_path = output_dir / "fig9.png"
-    pdf_path = output_dir / "fig9.pdf"
+    png_path = output_dir / "circuit_latency.png"
+    pdf_path = output_dir / "circuit_latency.pdf"
     fig.savefig(png_path, dpi=400, bbox_inches="tight", pad_inches=0.02,
                 transparent=True)
     fig.savefig(pdf_path, bbox_inches="tight", pad_inches=0.02,
