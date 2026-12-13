@@ -1,0 +1,11 @@
+numpy
+scipy
+matplotlib
+pillow
+qiskit>=2.0
+qiskit-aer
+qiskit-ibm-runtime
+qiskit-ionq
+amazon-braket-sdk
+qiskit-braket-provider
+requests
