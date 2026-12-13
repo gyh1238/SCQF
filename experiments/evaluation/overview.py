@@ -9,7 +9,7 @@ from experiments.evaluation.campus_panels import panel_map, _tint
 
 FIGURES = campus.ROOT / "figures"
 CIRCUIT_W = 900
-GAP = 70
+GAP = 25
 DPI = 200
 
 
